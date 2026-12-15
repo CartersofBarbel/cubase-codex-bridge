@@ -1,0 +1,6 @@
+# Cubase Bridge 2.1 · 本地构建
+
+- Cubays 0.16.3 的构建基线为 [a043b70](https://github.com/Cubays/cubays/tree/a043b70b760e75c113070f00e4de95680ebae162)，Copyright © 2026 Cubays。完整源码包内 `cubays-context/loader/src/core_main.cpp` 是本地修改的入口。增加了一次宿主类工厂查询、主线程限定借用和关闭时释放，保留原版启动与退出流程。许可证、特别许可与第三方声明见 `cubays-context` 目录。
+- VST3 接口来自 [Steinberg pluginterfaces 3.8.1](https://github.com/steinbergmedia/vst3_pluginterfaces/tree/4f547e8e102b47de4a8b8aaf343c73b700786372)，MIT，见 `cubays-context/third_party/pluginterfaces/LICENSE.txt`。
+- 本地工程接口适配参考 [cubase-mcp](https://github.com/johannhartmann/cubase-mcp) 的接口编号、文档及编辑事务约定。Copyright 2026 Johann-Peter Hartmann，Apache License 2.0，见 `Apache-2.0.txt`。此处为 Windows x64 Cubays 适配，使用独立的本机管道、受限操作、部件级核验和撤销逻辑。未包含上游的服务器、调试、渲染或音频分析工具。
+- Ample 技法参照本机安装的 Ample Sound 主面板手册 v3 第 2.2 节。未打包音源、采样、手册或任何个人工程。
