@@ -1,5 +1,7 @@
 # Cubase Bridge 2.1 · 时间线编辑
 
+**简体中文** · [English](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/cubays-timeline/README.en.md) · [安装与快速入门](https://github.com/CartersofBarbel/cubase-codex-bridge#readme)
+
 桥接由两部分组成。Cubase Bridge 在宿主主线程中处理请求，配套的 CubaysCore 0.16.3 本地构建在启动时把宿主提供的对象创建接口传给桥接。两者通过当前进程内的接口配合。不需要另开 VST 扩展，不需要操作桌面。安装后新开 Codex CLI 会话，用 `/mcp` 查看 `cubays`，应有 29 个工具。
 
 ## 先检查连接

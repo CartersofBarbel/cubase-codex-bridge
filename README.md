@@ -1,5 +1,7 @@
 # Cubase Codex Bridge
 
+**简体中文** · [English](README.en.md)
+
 在 **Windows 版 Cubase 16** 里，用中文告诉 Codex 你想检查哪条轨、调整哪些音符，或在哪几个小节写自动化。桥接通过 Cubays 访问当前工程，**默认只读**。
 
 [下载 Windows 完整包](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/download/v2.1.0/Cubase-Bridge-2.1.0-Windows-x64.zip) · [查看版本与校验值](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.1.0) · [详细工具手册](cubays-timeline/README.md)
