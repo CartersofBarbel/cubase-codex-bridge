@@ -29,7 +29,7 @@
 1. 预览不改变工程。上表五个预览工具会给出有效期 120 秒的一次性 `y` 票据。预览后核对轨道、片段、是否替换以及影响数量。
 2. 用户确认修改后将 ticket 交给 `cubase_apply_edit`。桥接会重新核对目标、时间图和相关片段或自动化轨的状态。操作作为 Cubase 撤销历史的一步提交，回读后返回 `verified`、`applied` 与 `rolled_back`。
 3. 仅实测时可传 `verify_then_undo=true`。该选项真的会写入，随即核对、回滚、再核对。若自动化轨尚不存在，测试会拒绝创建，以免给工程留下空轨。正式写入能创建所需的自动化轨。
-4. 正式提交时 `verified=true` 且 `applied=true` 表示当前工程内存已经修改，仍须在 Cubase 中保存才能写入 CPR。可以用 Ctrl+Z 撤销。工具不自动保存，不导入整轨，不启动播放、录音或 W。遇到超时或检查失败先检查工程历史，禁止自动重试。
+4. 正式提交时 `verified=true` 且 `applied=true` 表示当前工程内存已经修改，仍须在 Cubase 中保存才能写入 CPR。可以用 Ctrl+Z 撤销。直接时间线工具不会自动保存、导入整轨、启动播放、录音或打开 W。遇到超时或检查失败先检查工程历史，禁止自动重试。
 
 ### 按小节或绝对时间画自动化
 
@@ -67,10 +67,15 @@
 
 ### 插件参数和快捷控制器的实时手势
 
-- 插件连续参数用 `cubase_preview_automation`。已映射的连续快捷控制器用 `cubase_preview_qc_automation`。例如把轨道音量预先分配给 Quick Control 后可用后者。两者都由 Cubase 处理自动化写入。
-- 每条曲线为 2 至 32 个控制点。每点为 `ms` 和 `normalized`，第一点从 0 毫秒开始，相邻间隔至少 40 毫秒，最长 30 秒。插件以提交时刻为起点，在 UI 线程按约 20 毫秒间隔做线性插值。该模式有系统调度和命令延迟，不能指定小节绝对定位或逐采样写点。
-- 确认目标后，由操作者在 Cubase 打开目标 W，控制播放到目标位置。只有明确要求实录时，才提交该票并传入 `confirm_live_curve=true`。桥接不会启动播放、录音或自动打开 W。若停在静止状态，即使 W 已开也可能仅改变当前值。
-- `cubase_automation_status` 报告状态和发送次数。即使 `host_write_active_seen` 为 true，也请检查 Cubase 的自动化轨。桥接无法验证时间线落点。用 `cubase_stop_automation` 结束本次手势，已写点保留。写完及时关闭 W。切换工程、关掉 W、宿主卡顿等会中断手势。
+1. **定位并预览。** 在指定副本把光标放在起点，保持停止。用 `cubase_list_parameters` 核对插槽、插件名、参数索引和 ID。选可自动化、无步进且未被调制的连续参数。用 `cubase_preview_automation` 预览。预览不会开 W 或播放。检查 `write_enabled`、`read_enabled`、`playing` 和 `auto_play_write_available`。
+2. **确认后让 Codex 写。** 用户明确同意这次实时写入和播放后，Codex 用 `cubase_apply_edit` 提交这张 a 票，同时传 `confirm_live_curve=true` 和 `auto_play_write=true`。桥接先记下插件 W/R，必要时开 W，再启动播放并等 Cubase 确认。若已在播放，直接从当时的位置写，结束后继续播放。不会发送录音命令。录音、自动穿入、目标已在写或无法确认走带状态时，拒绝接管。刚更新后若无法识别走带，请重启 Cubase 并显示走带栏。
+3. **检查结果。** 用 `cubase_automation_status` 跟进 `waiting_for_playback` 和 `running`。正常结束为 `gesture_completed`。桥接只停止自己启动的播放，再恢复它改动的 W/R。核对 `playing` 和 `switches_restored`。走带切换时若 `transport_known=false`，稍后再查状态。若未恢复，请在 Cubase 检查目标插件和走带，不要重复提交。
+4. **查看曲线。** `host_write_active_seen=true` 说明宿主报告过写入活动。`timeline_verified=false` 表示桥接无法核实插件轨上的每个落点。展开自动化轨检查，回放时打开 R。用 `cubase_stop_automation` 可提前结束并保留已写点。关闭 W、手动停止播放、切换工程或界面长时间卡顿可能中断写入。切换工程前请先结束本次写入。
+
+每条曲线含 2 到 32 个 `ms` 和 `normalized` 控制点。数值为 0 到 1，第一点从 0 毫秒开始，间隔至少 40 毫秒，最长 30 秒。实际手势开始后按约 20 毫秒间隔线性插值。走带与调度有延迟，不保证精确到小节或采样。
+
+**手动模式和快捷控制器。** 省略 `auto_play_write` 时保持旧行为，需自行控制 W 和播放，仍需 `confirm_live_curve=true`。`cubase_preview_qc_automation` 只支持已映射的连续快捷控制器和手动模式，避免批量打开整组 QC 的写入。
+
 - `cubase_preview_midi_cc` 按 MIDI 文件起点的绝对 tick 写控制器曲线。轨号、通道均从 1 开始，`points` 含 2 到 64 对 `tick`、`value`。仅替换首末点之间同轨同通道的指定控制器。支持 CC 1、2、7、10、11、64、71–74、91、93。CC64 使用离散值，其他使用线性插值。该操作另存文件。
 
 ### 直接编辑 Cubase 当前选区
@@ -111,14 +116,14 @@
 
 ## 数据和工程保护
 
-- 本机命名管道仅向同一 Windows 登录会话开放。插件和 Python 客户端不设网络监听，不采集或播放音频，不上传 MIDI 文件、音符流和工程内容。调用 MCP 时，工程目录、轨道名、插件和参数显示值、汇总统计以及输入的指令仍会进入调用方的上下文。不要粘贴原始 MIDI 或截图。
+- 本机命名管道仅向同一 Windows 登录会话开放。插件和 Python 客户端不设网络监听，不采集音频，不上传 MIDI 文件、音符流和工程内容。获准实时写插件自动化时，Cubase 会通过当前输出设备播放工程。调用 MCP 时，工程目录、轨道名、插件和参数显示值、汇总统计以及输入的指令仍会进入调用方的上下文。不要粘贴原始 MIDI 或截图。
 - 启动目录隔离可以降低无意访问素材的风险，无法限制其他本机程序或另行授权的文件工具。账号的数据使用设置由 OpenAI 管理。使用个人 ChatGPT 账号时，可在设置的数据控制中关闭“为所有人改进模型”。详见 [Codex 数据使用说明](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) 和 [数据控制](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt)。
 - 桥接只按 `%APPDATA%\Cubays\mods\cubays_bridge\write-target.txt` 中的一个绝对 CPR 路径开放写入。文件用 UTF-8 无 BOM，独立保存在本机。缺少此配置时默认只读。配置文件不在安装包内，MCP 不能改目标。
 - Cubays 给出工程目录，不能确认当前打开的精确文件。请保留副本专用目录，根目录仅放这个 CPR。出现额外 CPR、BAK 或 NPR、链接或路径不符时，桥接拒绝写入。不要在这个目录内加载另一工程。停用写入时先结束自动化，再把该配置文件改名，核对 `read_only=true`。若要完全停用桥接，在 Cubays 的 Mods 页面关闭 Cubase Bridge。
 
 ## 本机安装与恢复
 
-二进制包内的 `cubays_bridge-2.1.0.zip` 为 Mod。另附 `CubaysCore.dll`，构建自 [Cubays 0.16.3](https://github.com/Cubays/cubays/tree/a043b70b760e75c113070f00e4de95680ebae162)。在该版本的启动入口增加了对宿主对象工厂的查询、按 UI 线程借用及关闭时释放。未改变 Cubase 程序文件。原版运行库可运行旧版查询和手势功能，创建时间线事件需要配套运行库。若 Cubays 自动更新替换了运行库，请重新检查 `factory`，不要跨版本覆盖。
+二进制包内的 `cubays_bridge-2.2.0.zip` 为 Mod。另附 `CubaysCore.dll`，构建自 [Cubays 0.16.3](https://github.com/Cubays/cubays/tree/a043b70b760e75c113070f00e4de95680ebae162)。在该版本的启动入口增加了对宿主对象工厂的查询、按 UI 线程借用及关闭时释放。未改变 Cubase 程序文件。原版运行库可运行旧版查询和手势功能，创建时间线事件需要配套运行库。若 Cubays 自动更新替换了运行库，请重新检查 `factory`，不要跨版本覆盖。
 
 安装、注册 MCP、配置副本以及恢复运行库的步骤见[项目首页](https://github.com/CartersofBarbel/cubase-codex-bridge#readme)。安装时先关闭 Cubase。未指定写入目标时只开放基础查询。请将安装脚本打印的备份路径保留在本机。
 

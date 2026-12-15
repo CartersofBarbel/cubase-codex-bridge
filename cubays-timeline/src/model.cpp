@@ -16,6 +16,9 @@
 #include "project_api.h"
 
 namespace cbread {
+#ifdef BRIDGE_TESTING
+TestTransport* testTransport=nullptr;
+#endif
 namespace {
 using S = std::string;
 // Only the dispatch callback on Cubase's UI thread touches these.
@@ -82,9 +85,12 @@ S plugin(const CuHost* h, CuInsert i, int slot) {
 void append(S& a, const S& row) { if(!a.empty()) a+=","; a+=row; }
 #include "edits.inc"
 #include "commands.inc"
+#include "transport.inc"
 #include "automation.inc"
 #include "timeline.inc"
 }
+void observeTransport(const CuHost* h){attachTransport(h);}
+void releaseTransport() noexcept {releaseValues(transportValues);}
 void projectChanged() noexcept {stopAutomation(); ids.clear(); directIds.clear(); edits.clear(); }
 bool isRunning() noexcept {return running.load();}
 void setSignal(void* e) noexcept {clockSignal=e;}
@@ -102,7 +108,7 @@ bool valid(const Request& r) noexcept {
         case Parameters: return r.track && r.slot>=1 && r.slot<=256 && r.limit>=1 && r.limit<=32;
         case PlanParam: return r.track && r.slot>=1 && r.slot<=256 && r.limit<=1000000000u;
         case PlanQuick: return r.track && r.slot>=1 && r.slot<=8 && !r.offset && r.limit<=1000000000u;
-        case Apply: case ApplyCurve: case ApplyTimeline:case TestTimeline:return r.track && !r.slot && !r.limit && !r.offset;
+        case Apply: case ApplyCurve: case ApplyManagedCurve: case ApplyTimeline:case TestTimeline:return r.track && !r.slot && !r.limit && !r.offset;
         case TimelineTracks:return !r.track && !r.slot && r.limit>=1&&r.limit<=128;
         case TimelineDetail:return r.track && !r.slot && !r.limit;
         case PlanTimeline:return r.track && r.slot>=1&&r.slot<=7&&r.limit>=1&&r.limit<=(r.slot==7?512u:32u);
@@ -118,9 +124,10 @@ S query(const CuHost* h,const Request& input,const Points& pts) {
     if(!valid(input))return fail("invalid_request");
     if(input.op==CurveState || input.op==CurveCancel) {
         if(input.op==CurveCancel)stopAutomation();
-        return curveState();
+        return curveState(h);
     }
-    bool applying=input.op==Apply || input.op==ApplyCurve || input.op==ApplyTimeline || input.op==TestTimeline;
+    const bool managed=input.op==ApplyManagedCurve;
+    bool applying=input.op==Apply || input.op==ApplyCurve || managed || input.op==ApplyTimeline || input.op==TestTimeline;
     if(applying && running)return fail("automation_in_progress");
     Request r=input;
     std::optional<Plan> plan;
@@ -131,7 +138,8 @@ S query(const CuHost* h,const Request& input,const Points& pts) {
         if(GetTickCount64()>plan->expires)return fail("ticket_expired");
         r=plan->req;
         if((input.op==ApplyTimeline||input.op==TestTimeline)!=(r.op==PlanTimeline))return fail("wrong_ticket_type");
-        if((input.op==ApplyCurve)!=(r.op==PlanCurve || r.op==PlanQcCurve))return fail("wrong_ticket_type");
+        if((managed || input.op==ApplyCurve)!=(r.op==PlanCurve || r.op==PlanQcCurve))return fail("wrong_ticket_type");
+        if(managed && r.op!=PlanCurve)return fail("insert_only");
     }
     char folder[4096]={};
     const int pathLen=h->projectDir(folder,sizeof folder);
@@ -156,7 +164,7 @@ S query(const CuHost* h,const Request& input,const Points& pts) {
     if (r.op==Status) {
         bool writable=inScope(h,folder,pathLen);
         return output+",\"cubase\":"+quote(h->hostVersion?h->hostVersion:"")+
-            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.1.0\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
+            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.2.0\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
             flag(CU_HOST_HAS_FN(h,trackQcRead))+"}";
     }
     std::vector<CuTrack> tracks(n);
@@ -191,7 +199,7 @@ S query(const CuHost* h,const Request& input,const Points& pts) {
         watch.held=true;
     }
     if(editing) return edit(h,t,r,plan,output);
-    if(curve)return prepareCurve(h,t,r,plan,pts,watch,output);
+    if(curve)return prepareCurve(h,t,r,plan,pts,watch,output,managed);
     if(r.op==QuickControls) {
         if(!CU_HOST_HAS_FN(h,trackQcRead))return fail("quick_controls_unavailable");
         CuTrackQcSlot q[CU_QC_SLOTS]={}; q[0].structSize=sizeof(q[0]); int flags=0;

@@ -10,6 +10,7 @@
 namespace cbread {
 constexpr uint32_t magic = 0x31524243; // CBR1
 constexpr uint32_t TestTimeline=21;
+constexpr uint32_t ApplyManagedCurve=22;
 enum Op : uint32_t { Status=1, Tracks, Inserts, Parameters, QuickControls, PlanParam, PlanQuick, Apply, Actions, PlanAction, PlanCurve, PlanQcCurve, CurveState, CurveCancel, ApplyCurve, TimelineStatus, TimelineTracks, TimelineDetail, PlanTimeline, ApplyTimeline };
 struct Point {uint32_t ms,level;};
 struct Delta {
@@ -31,4 +32,14 @@ void pump() noexcept;
 void stopAutomation() noexcept;
 void setSignal(void* event) noexcept;
 void projectChanged() noexcept;
+void observeTransport(const CuHost*);
+void releaseTransport() noexcept;
+#ifdef BRIDGE_TESTING
+struct TestTransport {
+    bool available=true, playing=false, recording=false, punch=false;
+    bool failStart=false, delayed=false, failStop=false, transition=false;
+    int starts=0,stops=0;
+};
+extern TestTransport* testTransport;
+#endif
 }

@@ -3,6 +3,9 @@ struct LiveCurve {
     Plan plan{};
     CuTrack track=nullptr;
     bool watched=false,quick=false,observed=false;
+    bool managed=false,begun=false,originalRead=false,originalWrite=false;
+    bool touchedWrite=false,restored=false,startSent=false,stopSent=false;
+    timeline::PO* project=nullptr;
     uint64_t start=0,last=0;
     uint32_t samples=0;
     const char* state="idle";
@@ -10,15 +13,57 @@ struct LiveCurve {
 LiveCurve live{};
 std::atomic<bool> running{false};
 HANDLE clockSignal=nullptr;
-S curveState(){
+S curveState(const CuHost*){
     return "{\"ok\":true,\"state\":"+quote(live.state)+",\"gestures_sent\":"+num(live.samples)+
+           transportInfo(transport())+",\"auto_play_write\":"+flag(live.managed)+
+           ",\"start_sent\":"+flag(live.startSent)+",\"stop_sent\":"+flag(live.stopSent)+
+           ",\"switches_restored\":"+(live.managed&&!running?flag(live.restored):"null")+
            ",\"host_write_active_seen\":"+flag(live.observed)+",\"timeline_verified\":false}";
+}
+bool sameProject() noexcept {
+#ifdef BRIDGE_TESTING
+    if(testTransport)return true;
+#endif
+    try {return live.project && timeline::rootFor(live.h).po==live.project;}
+    catch(...){return false;}
+}
+bool currentBar(CuInsertTopbarState& bar) noexcept {
+    auto h=live.h;
+    bar={};bar.structSize=sizeof bar;
+    CuTrackInfo info{};info.structSize=sizeof info;
+    return h->trackInfo(live.track,&info) &&
+           h->insertAt(live.track,live.plan.req.slot-1)==live.plan.instance &&
+           h->insertTopbarState(live.plan.instance,&bar)==0 && bar.hasAutomation;
+}
+void restoreSwitches() noexcept {
+    auto i=live.plan.instance;
+    CuInsertTopbarState bar{};
+    if(!currentBar(bar))return;
+    // W may have turned R on. Undo only our own changes, always W first.
+    if(live.touchedWrite){
+        if(bar.writeEnabled)live.h->setInsertWriteEnabled(i,0);
+        if(!currentBar(bar)||bar.writeEnabled)return;
+        if(bool(bar.readEnabled)!=live.originalRead)live.h->setInsertReadEnabled(i,live.originalRead);
+        if(!currentBar(bar))return;
+    }
+    live.restored=bool(bar.writeEnabled)==live.originalWrite && bool(bar.readEnabled)==live.originalRead;
 }
 void finishCurve(const char* reason) noexcept {
     if(!running.exchange(false))return;
     const auto& h=live.h;
-    if(live.quick)h->trackQcEdit(live.track,live.plan.req.slot-1,CU_QC_EDIT_END,0);
-    else h->paramEndEdit(live.plan.instance,live.plan.parameter);
+    const bool same=!live.managed || sameProject();
+    if(live.begun && same){
+        if(live.quick)h->trackQcEdit(live.track,live.plan.req.slot-1,CU_QC_EDIT_END,0);
+        else if(h->insertAt(live.track,live.plan.req.slot-1)==live.plan.instance)
+            h->paramEndEdit(live.plan.instance,live.plan.parameter);
+    }
+    if(live.managed && same){
+        auto state=transport();
+        if(live.startSent && !state.recording &&
+           ((state.valid && state.playing) || (!live.begun && (state.valid || state.transition))))
+            live.stopSent=changePlayback(h,false);
+        if(sameProject())restoreSwitches();
+    }
     if(live.watched)h->trackWatch(live.track,0);
     live.watched=false; live.state=reason;
 }
@@ -35,12 +80,20 @@ double atTime(const Points& points,unsigned n,uint32_t elapsed){
     }
     return points.p[n-1].level/1e9;
 }
+bool beginGesture(){
+    if(live.quick){
+        if(live.h->trackQcEdit(live.track,live.plan.req.slot-1,CU_QC_EDIT_BEGIN,0)!=0)return false;
+    }else live.h->paramBeginEdit(live.plan.instance,live.plan.parameter);
+    live.begun=true;
+    live.state="running";live.last=live.start=GetTickCount64();
+    return sendValue(live.plan.pts.p[0].level/1e9);
+}
 void pumpCurve(){
     auto h=live.h; auto& p=live.plan; auto& r=p.req;
     const uint64_t now=GetTickCount64();
     if(now-live.last>350){finishCurve("stopped_ui_delay");return;}
     char folder[4096]={};int len=h->projectDir(folder,sizeof folder);
-    if(!inScope(h,folder,len)){finishCurve("stopped_project_change");return;}
+    if(!inScope(h,folder,len) || (live.managed && !sameProject())){finishCurve("stopped_project_change");return;}
     CuTrackInfo info{};info.structSize=sizeof info;
     if(!h->trackInfo(live.track,&info)||!(info.flags&CU_TRACK_ENABLED) ||
        (CU_HOST_HAS_FN(h,undoInProgress)&&h->undoInProgress())){
@@ -61,12 +114,25 @@ void pumpCurve(){
            !bar.writeEnabled || !h->insertActive(p.instance)){finishCurve("stopped_write_off_or_insert_change");return;}
         live.observed|=bar.writeActive!=0;
     }
+    if(live.managed){
+        const auto s=transport();
+        if((!s.valid && !(s.transition && !live.begun)) || s.recording || s.punch){
+            finishCurve("stopped_unsafe_transport");return;
+        }
+        if(!live.begun){
+            live.last=now;
+            if(s.valid && s.playing){if(!beginGesture())finishCurve("stopped_control_error");}
+            else if(now-live.start>=2000)finishCurve("playback_start_timeout");
+            return;
+        }
+        if(!s.playing){finishCurve("stopped_by_user");return;}
+    }
     auto ms=static_cast<uint32_t>(now-live.start);
     if(!sendValue(atTime(p.pts,r.limit,ms))){finishCurve("stopped_control_error");return;}
     live.last=now;
     if(ms>=p.pts.p[r.limit-1].ms)finishCurve("gesture_completed");
 }
-S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& plan,const Points& incoming,ScopedWatch& watch,S out){
+S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& plan,const Points& incoming,ScopedWatch& watch,S out,bool managed){
     Plan p;p.req=r;p.pts=plan?plan->pts:incoming;
     char nameNow[1024]={};h->trackName(t,nameNow,sizeof nameNow);nameNow[sizeof nameNow-1]=0;p.trackName=nameNow;
     for(unsigned j=0;j<r.limit;j++){
@@ -75,6 +141,7 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
            (j && point.ms<p.pts.p[j-1].ms+40))return fail("invalid_curve");
     }
     bool qc=r.op==PlanQcCurve,armed=false;
+    CuInsertTopbarState bar{};bar.structSize=sizeof bar;
     if(qc){
         if(!CU_HOST_HAS_FN(h,trackQcRead)||!CU_HOST_HAS_FN(h,trackQcEdit)||!CU_HOST_HAS_FN(h,trackQcHeader))return fail("quick_controls_unavailable");
         int f=0;int32_t w=0;
@@ -92,30 +159,61 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
         double base=0;
         if(CU_HOST_HAS_FN(h,paramRootValue) && h->paramRootValue(i,pi.id,&base)==1)return fail("modulation_active");
         if(pi.stepCount!=0 || !(pi.flags&1) || (pi.flags&(2|16|32768|65536)))return fail("requires_automatable_parameter");
-        CuInsertTopbarState bar{};bar.structSize=sizeof bar;
         if(h->insertTopbarState(i,&bar)!=0||!bar.hasAutomation)return fail("automation_unavailable");
         armed=bar.writeEnabled!=0;
+        auto s=transport();
+        out+=transportInfo(s)+",\"read_enabled\":"+flag(bar.readEnabled!=0)+
+            ",\"auto_play_write_available\":"+flag(!bar.writeActive && canControl(h,s));
         char name[1024]={};h->insertName(i,name,sizeof name);name[sizeof name-1]=0;pi.title[sizeof pi.title-1]=0;
         p.instance=i;p.parameter=pi.id;p.source=name;p.label=pi.title;
     }
     out+=",\"source\":"+quote(p.source.c_str())+",\"parameter\":"+quote(p.label.c_str())+
-        ",\"write_enabled\":"+flag(armed)+",\"time_base\":\"milliseconds_from_commit\",\"duration_ms\":"+num(p.pts.p[r.limit-1].ms);
+        ",\"write_enabled\":"+flag(armed)+",\"time_base\":\"milliseconds_from_gesture_start\",\"duration_ms\":"+num(p.pts.p[r.limit-1].ms);
     if(!plan){
         auto id=issue(p,false);
         if(id.empty())return fail("preview_queue_full");
         return out+",\"applied\":false,\"expires_seconds\":120,\"ticket\":"+quote(id.c_str())+"}";
     }
-    if(!armed)return fail("write_not_armed");
+    if(!armed&&!managed)return fail("write_not_armed");
     if(plan->instance!=p.instance||p.parameter!=plan->parameter||p.source!=plan->source||p.label!=plan->label||p.trackName!=plan->trackName)return fail("stale_preview");
     if(CU_HOST_HAS_FN(h,undoInProgress)&&h->undoInProgress())return fail("undo_busy");
     if(running)return fail("automation_in_progress");
     live=LiveCurve{}; live.h=h;live.plan=p;live.track=t;live.quick=qc;
-    if(qc) {
-        if(h->trackQcEdit(t,r.slot-1,CU_QC_EDIT_BEGIN,0)!=0)return fail("qc_begin_failed");
-    }else h->paramBeginEdit(p.instance,p.parameter);
+    auto s=transport();
+    if(managed){
+        if(s.recording || s.punch)return fail("record_or_punch_active");
+        if(bar.writeActive)return fail("already_writing");
+        if(!canControl(h,s))return fail("transport_unavailable");
+        auto root=timeline::rootFor(h);
+#ifdef BRIDGE_TESTING
+        if(!testTransport)
+#endif
+        if(root.stage!=5)return fail("no_project");
+        live.project=root.po;
+        live.managed=true;live.originalWrite=armed;live.originalRead=bar.readEnabled!=0;
+    }
     live.watched=watch.held;watch.held=false;
-    live.state="running";live.last=live.start=GetTickCount64();running=true;
-    if(!sendValue(p.pts.p[0].level/1e9)){ finishCurve("stopped_control_error");return fail("control_error"); }
+    live.last=live.start=GetTickCount64();running=true;
+    if(managed){
+        if(!armed){
+            live.touchedWrite=true;
+            h->setInsertWriteEnabled(p.instance,1);
+            if(!currentBar(bar)||!bar.writeEnabled){
+                finishCurve("write_enable_failed");return fail("write_enable_failed");
+            }
+        }
+        auto now=transport();
+        if(!now.valid || now.playing!=s.playing || now.recording || now.punch || !sameProject()){
+            finishCurve("transport_changed");return fail("transport_changed");
+        }
+        if(!s.playing){
+            live.state="waiting_for_playback";
+            live.startSent=changePlayback(h,true);
+            if(!live.startSent){finishCurve("playback_refused");return fail("playback_refused");}
+        }
+    }
+    if(!live.startSent && !beginGesture()){finishCurve("stopped_control_error");return fail("control_error");}
     if(clockSignal)SetEvent(clockSignal);
-    return out+",\"gesture_started\":true,\"timeline_verified\":false}";
+    return out+",\"auto_play_write\":"+flag(managed)+",\"start_sent\":"+flag(live.startSent)+
+        ",\"gesture_started\":"+flag(live.begun)+",\"state\":"+quote(live.state)+",\"timeline_verified\":false}";
 }

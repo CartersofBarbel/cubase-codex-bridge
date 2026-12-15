@@ -1,4 +1,4 @@
-"""Cubase Bridge 2.1.0 -- Python 3.11+ on Windows, standard library only.
+"""Cubase Bridge 2.2.0 -- Python 3.11+ on Windows, standard library only.
 Run with no arguments for MCP over stdio. All file and pipe lookups are local.
 """
 import argparse
@@ -25,13 +25,14 @@ return_midi=load_sibling("return_midi")
 techniques=['sustain','harmonic','palm_mute','slide_in','slide_out','legato_slide','hammer_pull','slide_guitar']
 guard=_path.parent.parent/"write-target.txt"
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 MAX_RESPONSE = 1 << 20
 REQ = struct.Struct("<IIQIIII")
 MAGIC = 0x31524243
 STATUS, TRACKS, INSERTS, PARAMS, QC = range(1, 6)
 PLAN_PARAM, PLAN_QC, APPLY, ACTIONS, PLAN_ACTION=range(6,11)
 PLAN_CURVE,PLAN_QC_CURVE,CURVE_STATE,CURVE_STOP,APPLY_CURVE=range(11,16)
+APPLY_MANAGED_CURVE=22
 OPS=["export_local_midi","mute_selection","unmute_selection","move_selection_to_cursor",None,
      "nudge_left","nudge_right","trim_start_left","trim_start_right","trim_end_left","trim_end_right",
      "shift_left_frame","shift_right_frame","shorten_frame","lengthen_frame","lower_cycle_automation_1db",
@@ -61,7 +62,14 @@ HINTS = {
     "timeline_check_required":"宿主没有完成验证。请检查操作历史，禁止自动重试。",
     "confirm_same_string":"请先确认连奏起始音和目标音在同一弦上。",
     "note_selection_unavailable":"没有可用的选中音符，或序号无效。请核对时间线片段。",
-    "write_not_armed":"未开启对应自动化写入，手势未开始。请勿自动启用播放或写入。",
+    "write_not_armed":"手动模式下目标 W 未开。插件自动模式需要重新预览和明确确认。",
+    "transport_unavailable":"无法确认走带或 W/R 接口。请检查版本，重启 Cubase 并显示走带栏后重新预览。",
+    "insert_only":"自动开 W 和播放仅支持插入插件参数，不支持整组 Quick Controls。",
+    "record_or_punch_active":"正在录音或启用了自动穿入，已拒绝本次写入。",
+    "already_writing":"目标正在写自动化，无法接管。",
+    "write_enable_failed":"未确认 W 已开启。请核对插件 W/R，不要自动重试。",
+    "transport_changed":"走带状态发生变化，请核对 W/R 和播放状态。",
+    "playback_refused":"播放命令未成功，请检查播放和 W/R 状态。",
     "automation_in_progress":"有自动化手势正在执行，其他写操作暂时不可用。",
     "invalid_curve":"控制点从 0 ms 开始，递增且间隔至少 40 ms。",
     "copy_only":"当前未激活唯一指定的开发副本。没有执行写入。",
@@ -318,18 +326,19 @@ extra("cubase_preview_quick_control","Preview a mapped track Quick Control on th
 extra("cubase_edit_capabilities","List the allowlisted Cubase commands actually found on this Windows host. Does not execute any command.",{})
 extra("cubase_preview_event","Preview a local MIDI export or a native command on the current Cubase selection. Selection must be established by the user. Selection contents cannot be read back via this command. Never operates in the original project.",
       {"action":{"type":"string","enum":[o for o in OPS if o],"maxLength":80}},["action"])
-extra("cubase_apply_edit","Commit one explicitly requested preview or restore_ticket. Never auto-retry. Native commands use current selection. Live gestures require manual W, user transport and confirm_live_curve. MIDI edits create local files. An archive ticket moves the indexed export.",
-      {"ticket":string("Single-use ticket."),"confirm_live_curve":{"type":"boolean","description":"Confirm an explicit real-time take."}},["ticket"],True)
+extra("cubase_apply_edit","Commit one approved preview or restore_ticket. Never auto-retry. For an approved live insert take, use confirm_live_curve=true and auto_play_write=true. Poll cubase_automation_status through completion. Native commands act on the current selection. File edits create local MIDI files. An archive ticket moves the indexed export.",
+      {"ticket":string("Single-use ticket."),"confirm_live_curve":{"type":"boolean","description":"Confirm an explicit real-time take."},
+       "auto_play_write":{"type":"boolean","description":"Only with approval for an insert take. Temporarily enable W and start playback if stopped. Restore W/R and stop only playback started here. Omit for manual mode and QC."}},["ticket"],True)
 def points(schema,count):
     return {"type":"array","minItems":2,"maxItems":count,"items":{"type":"object","properties":schema,"required":list(schema),"additionalProperties":False}}
-curve=points({"ms":integer("From commit. First 0, interval >=40ms.",0,30000),"normalized":level},32)
-extra("cubase_preview_automation","Preview real-time linear automation on an insert parameter. W is manually armed at commit. Relative to commit, no control of playback.",
+curve=points({"ms":integer("From gesture start during the take. First 0, interval >=40ms.",0,30000),"normalized":level},32)
+extra("cubase_preview_automation","Preview a real-time insert curve without changing W or playback. Show the target, values, duration and playback plan. After approval use auto_play_write=true and confirm_live_curve=true at commit if available. No need for the user to press Play or W.",
       {"track":target,"slot":integer("Slot.",1,256),"expected_plugin":string("Exact insert name."),"index":integer("Zero-based parameter index.",0,1000000),"param_id":integer("Parameter ID.",0,2**32-1),"points":curve},
       ["track","slot","expected_plugin","index","param_id","points"])
 extra("cubase_preview_qc_automation","Preview a live curve on an assigned track control, e.g. mapped volume. Requires manual QC write.",
       {"track":target,"slot":integer("Assigned Quick Control.",1,8),"points":curve},["track","slot","points"])
-extra("cubase_automation_status","Check a live automation gesture. Host lane persistence cannot be verified.",{})
-extra("cubase_stop_automation","End a bridge gesture, without changing transport or undoing written points.",{},[],True)
+extra("cubase_automation_status","Poll while waiting_for_playback or running. Verify playing and switches_restored after the take. Host lane persistence cannot be verified.",{})
+extra("cubase_stop_automation","End the take and retain written points. Managed mode restores W/R and stops only bridge-started playback.",{},[],True)
 def enum(choices):return {"type":"string","enum":choices,"maxLength":64}
 version=string("Use export (default) or a local version ID.")
 trackno=integer("One-based MIDI track number from local index, not a project track number.",1,4096)
@@ -385,6 +394,8 @@ def invoke(name,args):
         if name in timeline.NAMES:
             return timeline.invoke(name,args,b,Error,local_events,return_midi,guard,techniques)
         if name=="cubase_apply_edit":
+            if args.get("auto_play_write") and not re.fullmatch("a[0-9a-f]{16}",args["ticket"]):
+                raise Error("wrong_ticket_type","只有插件实时自动化预览可以自动开 W 和播放。")
             if re.fullmatch("y[0-9a-f]{16}",args["ticket"]):
                 return b.request(timeline.VERIFY if args.get("verify_then_undo") else timeline.APPLY,int(args["ticket"][1:],16))
             if args.get("verify_then_undo"):raise Error("wrong_ticket_type","仅 y 开头的时间线票据支持实测后撤销。")
@@ -412,7 +423,8 @@ def invoke(name,args):
                 raise Error("invalid_or_spent_ticket")
             if args["ticket"].startswith("a") and not args.get("confirm_live_curve"):
                 raise Error("confirm_live_curve_required","只有明确要求实时写入时才能确认。")
-            return b.request(APPLY_CURVE if args["ticket"].startswith("a") else APPLY,int(args["ticket"][1:],16))
+            op=APPLY_CURVE if args["ticket"].startswith("a") else APPLY
+            return b.request(APPLY_MANAGED_CURVE if args.get("auto_play_write") else op,int(args["ticket"][1:],16))
         key=b.resolve(args.pop("track",None))
         if name in ("cubase_preview_automation","cubase_preview_qc_automation"):
             raw=bytearray(256)

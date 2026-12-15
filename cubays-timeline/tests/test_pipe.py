@@ -47,6 +47,11 @@ try:
         assert b.invoke("cubase_local_midi_summary",{})["error"]=="copy_only"
         assert b.invoke("cubase_automation_status",{})["state"]=="idle"
         assert b.invoke("cubase_apply_edit",dict(ticket='a'+'1'*16))["error"]=="confirm_live_curve_required"
+        assert b.invoke("cubase_apply_edit",dict(ticket='a'+'1'*16,auto_play_write=True))["error"]=="confirm_live_curve_required"
+        assert b.invoke("cubase_apply_edit",dict(ticket='a'+'1'*16,confirm_live_curve=True,auto_play_write=1))["error"]=="bad_arguments"
+        for prefix in "eymr":
+            assert b.invoke("cubase_apply_edit",dict(ticket=prefix+'1'*16,confirm_live_curve=True,auto_play_write=True))["error"]=="wrong_ticket_type"
+        assert b.invoke("cubase_apply_edit",dict(ticket='a'+'1'*16,confirm_live_curve=True,auto_play_write=True))["error"]=="invalid_or_spent_ticket"
         points=[dict(ms=0,normalized=.5),dict(ms=120,normalized=.4)]
         assert b.invoke("cubase_preview_automation",dict(track=key,slot=3,expected_plugin="My EQ",index=0,param_id=200,points=points))["error"]=="copy_only"
         assert b.invoke("cubase_preview_qc_automation",dict(track=key,slot=1,points=points))["error"]=="copy_only"

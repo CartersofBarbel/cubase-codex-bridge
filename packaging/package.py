@@ -1,5 +1,5 @@
 """Build the public binary bundle. Example from repo root after both CMake builds:
-python -I -B packaging/package.py build-runtime/CubaysCore.dll cubays-timeline/dist/cubays_bridge-2.1.0.zip release
+python -I -B packaging/package.py build-runtime/CubaysCore.dll cubays-timeline/dist/cubays_bridge-2.2.0.zip release
 """
 import hashlib, io, sys, zipfile
 from pathlib import Path
@@ -25,7 +25,7 @@ with zipfile.ZipFile(mod) as z:
 install=(repo/'packaging/Install.ps1').read_text(encoding='utf8').replace('__CORE_HASH__',sha(rt)).replace('__MOD_HASH__',sha(mod))
 manifest={
  'CubaysCore.dll':rt,
- 'cubays_bridge-2.1.0.zip':mod,
+ 'cubays_bridge-2.2.0.zip':mod,
  'README.md':repo/'README.md',
  'README.en.md':repo/'README.en.md',
  'Set-WriteTarget.ps1':repo/'packaging/Set-WriteTarget.ps1',
@@ -40,7 +40,7 @@ manifest={
  'cubays-context/THIRD_PARTY_NOTICES.txt':src/'THIRD_PARTY_NOTICES.txt',
  'cubays-context/third_party/pluginterfaces/LICENSE.txt':src/'third_party/pluginterfaces/LICENSE.txt'
 }
-package=dest/'Cubase-Bridge-2.1.0-Windows-x64.zip'
+package=dest/'Cubase-Bridge-2.2.0-Windows-x64.zip'
 with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED) as z:
     z.writestr('Install.ps1',install.replace('\n','\r\n'))
     for name,file in manifest.items():z.write(file,name)

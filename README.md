@@ -4,7 +4,7 @@
 
 在 **Windows 版 Cubase 16** 里，用中文告诉 Codex 你想检查哪条轨、调整哪些音符，或在哪几个小节写自动化。桥接通过 Cubays 访问当前工程，**默认只读**。
 
-[下载 Windows 完整包](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/download/v2.1.0/Cubase-Bridge-2.1.0-Windows-x64.zip) · [查看版本与校验值](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.1.0) · [详细工具手册](cubays-timeline/README.md)
+[下载 Windows 完整包](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/download/v2.2.0/Cubase-Bridge-2.2.0-Windows-x64.zip) · [查看版本与校验值](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.2.0) · [详细工具手册](cubays-timeline/README.md)
 
 ## 可以怎么用
 
@@ -15,7 +15,7 @@
 | 写自动化 | 预览第 9 到 13 小节的声像变化，从居中到略偏左再回到居中，保留已有点。 |
 | 调整吉他技法 | 检查选中的 Ample 吉他音符能否改为闷音，先别提交。 |
 
-支持直接修改已有 MIDI 片段、CC 和 Ample v3 控制键，也能把本地 MIDI 版本的差异回填到匹配的片段。音量、声像和静音可按小节写点，无需播放。第三方插件参数的连续自动化仍需实时播放并打开 W。
+支持直接修改已有 MIDI 片段、CC 和 Ample v3 控制键，也能把本地 MIDI 版本的差异回填到匹配的片段。音量、声像和静音可按小节写点，无需播放。写插入插件的连续参数时，Codex 可以在你确认后自动开 W、播放并收尾。
 
 ## 安装
 
@@ -45,6 +45,16 @@ codex mcp add cubays -- $python -I -B -u $client
 ```
 
 在 Cubase 打开这份副本，先让 Codex 核对工程与轨道，再要求预览。**确认后再提交**。直接时间线修改可用 Ctrl+Z 撤销，满意后在 Cubase 中手动保存。恢复只读时运行 `.\Set-WriteTarget.ps1 -ReadOnly`。
+
+## 怎么写插件推子自动化
+
+**不用自己按播放，也不用开 W。** 在已允许写入的工程副本里，把光标放到起点。告诉 Codex 哪条轨、哪个插槽、哪个参数、怎么变、用多久。可以直接这样说。
+
+> 只用 cubays。在人声轨第 2 个插槽的压缩器上，从当前光标开始，用 3 秒把 Threshold 从 −15 dB 降到 −20 dB。先核对插件和参数，预览给我看。等我说“开始写入”后，自动开 W、播放并写入，结束后恢复开关。
+
+确认前先看清目标和数值。写入时 Cubase 会正常出声，请避免操作其他推子。Codex 只停止自己启动的播放，并尝试恢复插件原来的 W 和 R。原本就在播放时，曲线从提交时的播放位置开始，写完继续播放。
+
+写完展开自动化轨检查曲线。回放时确认 **R（读取）** 已开。实时写入适用于插件开放的连续自动化参数，最长 30 秒。详见[插件自动化说明](cubays-timeline/README.md#插件参数和快捷控制器的实时手势)。
 
 ## 隐私与恢复
 

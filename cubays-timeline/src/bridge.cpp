@@ -146,6 +146,7 @@ DWORD WINAPI serve(void*) {
 }
 void stop() {
     cbread::stopAutomation();
+    cbread::releaseTransport();
     if(stopEvent) SetEvent(stopEvent);
     if(clockWorker){WaitForSingleObject(clockWorker,INFINITE);CloseHandle(clockWorker);clockWorker=nullptr;}
     cbread::setSignal(nullptr);
@@ -157,7 +158,7 @@ void stop() {
 }
 void onEvent(void*,CuEvent what) {
     if(what==CU_EVENT_PROJECT_CHANGED) cbread::projectChanged();
-    if(what==CU_EVENT_SHUTDOWN && stopEvent){cbread::stopAutomation();SetEvent(stopEvent);}
+    if(what==CU_EVENT_SHUTDOWN && stopEvent){cbread::stopAutomation();cbread::releaseTransport();SetEvent(stopEvent);}
 }
 }
 extern "C" CU_EXPORT int CubaysModMain(const CuHost* h) {
@@ -169,6 +170,7 @@ extern "C" CU_EXPORT int CubaysModMain(const CuHost* h) {
         !CU_HOST_HAS_FN(h,paramCount) || !CU_HOST_HAS_FN(h,paramGet) || !CU_HOST_HAS_FN(h,paramToString))return 1;
     host=h;
     try {
+        cbread::observeTransport(h);
         pipeHandle=makePipe();
         stopEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr);
         doneEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr);
@@ -184,7 +186,7 @@ extern "C" CU_EXPORT int CubaysModMain(const CuHost* h) {
         stop();return 2;
     }
     host->subscribe(host,onEvent,nullptr);
-    host->log(host,CU_LOG_INFO,"Cubase Bridge 2.1.0 ready, copy-scoped edits, logon-local pipe, pid=%lu",GetCurrentProcessId());
+    host->log(host,CU_LOG_INFO,"Cubase Bridge 2.2.0 ready, copy-scoped edits, logon-local pipe, pid=%lu",GetCurrentProcessId());
     return 0;
 }
 extern "C" CU_EXPORT void CubaysModExit() {stop();host=nullptr;}

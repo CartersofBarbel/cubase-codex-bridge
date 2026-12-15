@@ -2,13 +2,13 @@
   "id": "cubays_bridge",
   "name": "Cubase Bridge · 时间线编辑",
   "author": "Local",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "dll": "cubays_bridge.dll",
   "cubase": [
     "16.0.5"
   ],
   "description": {
-    "zh": "查询轨道与插件。在指定副本按小节写入自动化点，直接修改 MIDI 片段、控制器和 Ample 技法，支持本地版本回填。无音频读取。",
-    "en": "Read tracks and controls. Preview and edit parameters, automation and selected events in one configured copy. Local MIDI versions and Ample switches. No audio capture."
+    "zh": "在指定副本编辑 MIDI、Ample 技法和轨道自动化。确认插件参数曲线后可自动开 W、播放和恢复开关。无音频读取。",
+    "en": "Edit MIDI, Ample articulations and track automation in one configured copy. Manage Write and playback for approved insert curves. No audio capture."
   }
 }

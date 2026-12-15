@@ -41,7 +41,7 @@ For `track`, use the timeline ID beginning with a lowercase `l`. This is essenti
 3. For an authorized live test, pass `verify_then_undo=true`. **This performs a real edit**, reads it back, rolls it back, and checks the original data. It requires an existing lane or part. A normal commit can create a lane, but a test could leave an empty lane behind.
 4. Check the result. `verified=true` and `applied=true` mean the change is in the open project. `rolled_back=true` means the test or failed verification was rolled back. Use **Ctrl+Z** to undo a committed edit. **Save in Cubase** to persist changes to the CPR file.
 
-The bridge does not start playback or recording, enable Write, import a whole track, or automatically save the project. After a timeout or an uncertain result, inspect the project and undo history before issuing another command. Never retry a write automatically.
+Direct timeline edits leave playback, recording and Write alone. They do not import whole tracks or save the project automatically. After a timeout or an uncertain result, inspect the project and undo history before issuing another command. Never retry a write automatically.
 
 ### Track automation
 
@@ -98,13 +98,14 @@ The bridge supports existing-note adjustments, Ample keyswitches, and supported 
 
 ### Real-time automation for plug-ins and Quick Controls
 
-For a continuous plug-in parameter, use `cubase_preview_automation`. For an assigned continuous Quick Control, use `cubase_preview_qc_automation`. These tools send a real-time gesture to Cubase.
+1. **Position and preview.** In the approved copy, leave playback stopped at the start of the move. Use `cubase_list_parameters` to check the slot, plug-in name, parameter index and ID. Choose an automatable, continuous parameter without modulation. Run `cubase_preview_automation` and check `write_enabled`, `read_enabled`, `playing` and `auto_play_write_available`. The preview leaves Write and playback untouched.
+2. **Approve the take.** Once the user approves real-time writing and playback, Codex submits the a ticket to `cubase_apply_edit` with both `confirm_live_curve=true` and `auto_play_write=true`. The bridge saves the insert’s W/R settings, enables W if needed, starts playback and waits for Cubase to confirm it. If already playing, it starts the move at the current position and leaves playback running. It never sends Record. It refuses to take over during recording, punch-in, active automation writing on the target, or an unknown transport state. If the transport is unavailable after an update, restart Cubase and show the transport bar.
+3. **Check completion.** Poll `cubase_automation_status` through `waiting_for_playback` and `running`. Normal completion is `gesture_completed`. The bridge stops only playback it started and restores the W/R settings it changed. Check `playing` and `switches_restored`. If `transport_known=false` during a transition, check status again shortly. If cleanup failed, inspect the plug-in and transport in Cubase. Never retry the take automatically.
+4. **Inspect the curve.** `host_write_active_seen=true` means Cubase reported active writing. With `timeline_verified=false`, individual plug-in lane points remain unverified. Expand the lane and enable R for playback. Use `cubase_stop_automation` to end early and retain existing points. Disabling Write, stopping playback, switching projects or a long UI stall can interrupt the move. End the take before switching projects.
 
-- Supply 2–32 points with `ms` and `normalized`. Start at 0 ms, leave at least 40 ms between points, and keep the gesture within 30 seconds.
-- Timing starts when you apply the ticket. The bridge interpolates linearly on the UI thread at roughly 20 ms intervals. Command and scheduling delays make this unsuitable for sample-accurate or absolute bar placement.
-- After confirming the target, manually enable **W** and control playback in Cubase. Submit the ticket with `confirm_live_curve=true` only when you intend to record the gesture. With playback stopped, the gesture may change only the current value.
-- `cubase_automation_status` reports progress. Even if `host_write_active_seen` is true, inspect the lane in Cubase. The gesture tools cannot verify the final point positions.
-- `cubase_stop_automation` ends the gesture and leaves recorded points in place. Turn W off when finished. Switching projects, turning W off, or a long UI delay can interrupt the gesture.
+Supply 2–32 points with `ms` and `normalized` values from 0 to 1. Start at 0 ms, leave at least 40 ms between points, and stay within 30 seconds. Linear interpolation runs at roughly 20 ms intervals from gesture start. Transport and scheduling delays prevent sample-accurate or absolute bar placement.
+
+**Manual mode and Quick Controls.** Omit `auto_play_write` to manage W and playback yourself. You still need `confirm_live_curve=true`. For an assigned continuous Quick Control, `cubase_preview_qc_automation` supports manual mode only to avoid arming the entire QC group.
 
 ## Commands for the current Cubase selection
 
@@ -152,7 +153,7 @@ The default mappings follow section 2.2 of the Ample Sound AGTC, AGLP, and AGSC 
 
 ## Privacy and project protection
 
-- The named pipe accepts connections from the same Windows logon session. The bridge and Python client do not open a network listener, capture or play audio, or upload MIDI files or raw note streams. The calling client can receive project paths, track names, plug-in displays, aggregate results, and your instructions. Keep raw MIDI and screenshots out of chats and public issues.
+- The named pipe accepts connections from the same Windows logon session. The bridge and Python client do not open a network listener, capture audio, or upload MIDI files or raw note streams. An approved live insert take can start Cubase playback through the current outputs. The calling client can receive project paths, track names, plug-in displays, aggregate results, and your instructions. Keep raw MIDI and screenshots out of chats and public issues.
 - Starting Codex outside your project folder can reduce accidental access. Other programs and separately authorized file tools have their own permissions. Personal ChatGPT users can turn off **Improve the model for everyone** in Data Controls. See [Codex data use](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) and [Data Controls](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt).
 - The write policy is a single absolute CPR path in `%APPDATA%\Cubays\mods\cubays_bridge\write-target.txt`, encoded as UTF-8 without a BOM. The release omits this file. MCP tools cannot change it. Without an approved target, the bridge allows basic read-only queries.
 - Cubays reports the project directory. The bridge cannot independently identify the exact open file. Keep **one CPR copy in a dedicated folder**. Extra CPR, BAK, or NPR files at the top level, linked paths, and path mismatches can block writes. Never open another project in that folder.
@@ -162,7 +163,7 @@ The default mappings follow section 2.2 of the Ample Sound AGTC, AGLP, and AGSC 
 
 Follow the [quick start](../README.en.md) for installation, MCP registration, and rollback. Close Cubase before replacing the runtime. Keep the backup path printed by the installer.
 
-The Windows bundle includes the `cubays_bridge-2.1.0.zip` mod and a matching `CubaysCore.dll` built from [Cubays 0.16.3](https://github.com/Cubays/cubays/tree/a043b70b760e75c113070f00e4de95680ebae162). The runtime obtains the host’s object factory at startup, exposes it on the UI thread, and releases it at shutdown. Cubase application files stay unchanged.
+The Windows bundle includes the `cubays_bridge-2.2.0.zip` mod and a matching `CubaysCore.dll` built from [Cubays 0.16.3](https://github.com/Cubays/cubays/tree/a043b70b760e75c113070f00e4de95680ebae162). The runtime obtains the host’s object factory at startup, exposes it on the UI thread, and releases it at shutdown. Cubase application files stay unchanged.
 
 The original Cubays runtime supports basic queries and real-time gestures. Creating timeline events requires the matching runtime. If an update replaces it, recheck `factory` and verify version compatibility before reinstalling.
 

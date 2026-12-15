@@ -4,7 +4,7 @@
 
 Ask Codex to inspect a compressor, adjust selected MIDI notes, or draw a pan curve in **Cubase 16 for Windows**. The bridge connects to your open project through Cubays and **starts in read-only mode**.
 
-[Download for Windows x64](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/download/v2.1.0/Cubase-Bridge-2.1.0-Windows-x64.zip) · [Release notes and checksums](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.1.0) · [Tool guide](cubays-timeline/README.en.md)
+[Download for Windows x64](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/download/v2.2.0/Cubase-Bridge-2.2.0-Windows-x64.zip) · [Release notes and checksums](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.2.0) · [Tool guide](cubays-timeline/README.en.md)
 
 ## What can I ask Codex to do?
 
@@ -17,7 +17,7 @@ Ask Codex to inspect a compressor, adjust selected MIDI notes, or draw a pan cur
 
 You can edit existing MIDI parts, controller events (CCs), and Ample v3 keyswitches directly. You can also apply changes from a local MIDI version to a matching part.
 
-Track volume, pan, and mute automation can be written at specific bars while playback is stopped. Continuous automation of third-party plug-in parameters requires playback with **Write (W)** enabled.
+Track volume, pan, and mute automation can be written at specific bars while playback is stopped. For continuous insert parameters, Codex can handle Write (W) and playback after you approve the take.
 
 ## Install and connect
 
@@ -53,6 +53,16 @@ In the same PowerShell window, replace the example path with the path to your co
 Open that copy in Cubase. Ask Codex to confirm the active project and target track, then preview the edit. **Review the preview before you approve it.** You can undo direct timeline edits with **Ctrl+Z**. Save the project in Cubase when you’re happy with the result.
 
 To return to read-only mode, run `.\Set-WriteTarget.ps1 -ReadOnly`.
+
+## How to automate a plug-in fader
+
+**You don’t need to press Play or enable W.** In the approved project copy, place the cursor at the start of the move. Tell Codex the track, insert slot, parameter, values, and duration.
+
+> Use only cubays. On the Vocal track, check the compressor in insert slot 2. Preview a 3-second Threshold ramp from −15 dB to −20 dB at the cursor. Wait until I say “start writing” before you enable Write, start playback, and run the move. Restore the switches afterward.
+
+Check the target and values before approving. Cubase plays through your normal outputs during the take. Avoid touching other faders. Codex stops playback only if it started it and attempts to restore the original W and R settings. If playback is already running, the move starts at the current play position and playback continues afterward.
+
+Expand the automation lane to check the curve. Enable **Read (R)** to hear it on playback. The plug-in must expose a continuous, automatable parameter. Each take can last up to 30 seconds. See the [plug-in automation guide](cubays-timeline/README.en.md#real-time-automation-for-plug-ins-and-quick-controls).
 
 ## Privacy and recovery
 
