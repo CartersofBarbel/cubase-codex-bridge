@@ -3,10 +3,11 @@ struct LiveCurve {
     Plan plan{};
     CuTrack track=nullptr;
     bool watched=false,quick=false,observed=false;
+    bool autoWrite=false,armedRead=false;
     bool managed=false,begun=false,originalRead=false,originalWrite=false;
     bool touchedWrite=false,restored=false,startSent=false,stopSent=false;
     void* project=nullptr;
-    uint64_t start=0,last=0;
+    uint64_t start=0,last=0,lastActive=0;
     uint32_t samples=0;
     const char* state="idle";
 };
@@ -16,8 +17,10 @@ HANDLE clockSignal=nullptr;
 S curveState(const CuHost*){
     return "{\"ok\":true,\"state\":"+quote(live.state)+",\"gestures_sent\":"+num(live.samples)+
            transportInfo(transport())+",\"auto_play_write\":"+flag(live.managed)+
+           ",\"auto_write\":"+flag(live.autoWrite)+",\"write_changed\":"+flag(live.touchedWrite)+
            ",\"start_sent\":"+flag(live.startSent)+",\"stop_sent\":"+flag(live.stopSent)+
-           ",\"switches_restored\":"+(live.managed&&!running?flag(live.restored):"null")+
+           ",\"switches_restored\":"+((live.managed||live.autoWrite)&&!running?flag(live.restored):"null")+
+           ",\"last_write_active_ms\":"+(live.observed?num(live.lastActive-live.start):"null")+
            ",\"host_write_active_seen\":"+flag(live.observed)+",\"timeline_verified\":false}";
 }
 bool sameProject() noexcept {
@@ -27,12 +30,20 @@ bool sameProject() noexcept {
     try {return live.project && adapter::projectIdentity()==live.project;}
     catch(...){return false;}
 }
+// A parameter remap invalidates a gesture, but cleanup can still use the
+// original watched device. Never apply switch changes to its replacement.
+bool originalDevice() noexcept {
+    auto pl=adapter::api.plugins;
+    return !live.autoWrite || (live.plan.identity.device &&
+        CU_SVC_HAS_FN(CuPluginsApi,pl,deviceIdOfInsert) &&
+        pl->deviceIdOfInsert(live.plan.instance)==live.plan.identity.device);
+}
 bool currentBar(CuInsertTopbarState& bar) noexcept {
     auto h=live.h;
     bar={};bar.structSize=sizeof bar;
     CuTrackInfo info{};info.structSize=sizeof info;
     return h->trackInfo(live.track,&info) &&
-           h->insertAt(live.track,live.plan.req.slot-1)==live.plan.instance &&
+           h->insertAt(live.track,live.plan.req.slot-1)==live.plan.instance && originalDevice() &&
            h->insertTopbarState(live.plan.instance,&bar)==0 && bar.hasAutomation;
 }
 void restoreSwitches() noexcept {
@@ -41,9 +52,15 @@ void restoreSwitches() noexcept {
     if(!currentBar(bar))return;
     // W may have turned R on. Undo only our own changes, always W first.
     if(live.touchedWrite){
+        // A user disarm wins. Never turn Write back on or force Read after it.
+        if(live.autoWrite && !bar.writeEnabled){
+            live.restored=bool(bar.writeEnabled)==live.originalWrite && bool(bar.readEnabled)==live.originalRead;
+            return;
+        }
+        const bool preserveRead=live.autoWrite && bool(bar.readEnabled)!=live.armedRead;
         if(bar.writeEnabled)live.h->setInsertWriteEnabled(i,0);
         if(!currentBar(bar)||bar.writeEnabled)return;
-        if(bool(bar.readEnabled)!=live.originalRead)live.h->setInsertReadEnabled(i,live.originalRead);
+        if(!preserveRead && bool(bar.readEnabled)!=live.originalRead)live.h->setInsertReadEnabled(i,live.originalRead);
         if(!currentBar(bar))return;
     }
     live.restored=bool(bar.writeEnabled)==live.originalWrite && bool(bar.readEnabled)==live.originalRead;
@@ -54,7 +71,7 @@ void finishCurve(const char* reason) noexcept {
     const bool same=!live.managed || sameProject();
     if(live.begun && same){
         if(live.quick)h->trackQcEdit(live.track,live.plan.req.slot-1,CU_QC_EDIT_END,0);
-        else if(h->insertAt(live.track,live.plan.req.slot-1)==live.plan.instance)
+        else if(h->insertAt(live.track,live.plan.req.slot-1)==live.plan.instance && originalDevice())
             h->paramEndEdit(live.plan.instance,live.plan.parameter);
     }
     if(live.managed && same){
@@ -64,6 +81,7 @@ void finishCurve(const char* reason) noexcept {
             live.stopSent=changePlayback(h,false);
         if(sameProject())restoreSwitches();
     }
+    if(live.autoWrite)restoreSwitches();
     if(live.watched)h->trackWatch(live.track,0);
     live.watched=false; live.state=reason;
     record(std::strcmp(reason,"gesture_completed")==0?Activity::Finished:Activity::Stopped,live.plan);
@@ -113,7 +131,24 @@ void pumpCurve(){
         CuInsertTopbarState bar{};bar.structSize=sizeof bar;
         if(h->insertAt(live.track,r.slot-1)!=p.instance || h->insertTopbarState(p.instance,&bar)!=0 ||
            !bar.writeEnabled || !h->insertActive(p.instance)){finishCurve("stopped_write_off_or_insert_change");return;}
-        live.observed|=bar.writeActive!=0;
+        if(live.autoWrite && bool(bar.readEnabled)!=live.armedRead){
+            finishCurve("stopped_read_change");return;
+        }
+        if(live.autoWrite){
+            double root=0;
+            if(h->paramRootValue(p.instance,p.parameter,&root)!=0){
+                finishCurve("stopped_modulation_change");return;
+            }
+        }
+        if(bar.writeActive){
+            live.lastActive=now;
+            live.observed=true;
+        }else if(live.autoWrite && (live.observed || now-live.start>=350)){
+            // PerformEdit can still move the plug-in after the host has
+            // punched out. Stop instead of reporting a completed take.
+            finishCurve(live.observed?"stopped_write_inactive":"write_activity_missing");
+            return;
+        }
     }
     if(mapping(h,p.instance)!=p.identity){finishCurve("stopped_mapping_change");return;}
     if(live.managed){
@@ -132,9 +167,10 @@ void pumpCurve(){
     auto ms=static_cast<uint32_t>(now-live.start);
     if(!sendValue(atTime(p.pts,r.limit,ms))){finishCurve("stopped_control_error");return;}
     live.last=now;
-    if(ms>=p.pts.p[r.limit-1].ms)finishCurve("gesture_completed");
+    if(!running || ms<p.pts.p[r.limit-1].ms)return;
+    finishCurve(live.autoWrite&&!live.observed?"write_activity_missing":"gesture_completed");
 }
-S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& plan,const Points& incoming,ScopedWatch& watch,S out,bool managed){
+S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& plan,const Points& incoming,ScopedWatch& watch,S out,bool managed,bool autoWrite){
     Plan p;p.req=r;p.pts=plan?plan->pts:incoming;
     char nameNow[1024]={};h->trackName(t,nameNow,sizeof nameNow);nameNow[sizeof nameNow-1]=0;p.trackName=nameNow;
     for(unsigned j=0;j<r.limit;j++){
@@ -159,10 +195,16 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
         auto i=h->insertAt(t,r.slot-1);CuParamInfo pi{};
         if(!i||!h->insertActive(i)||h->paramCount(i)<=(int)r.offset||h->paramInfo(i,r.offset,&pi)!=0||pi.id!=r.reserved)return fail("parameter_changed");
         double base=0;
-        if(CU_HOST_HAS_FN(h,paramRootValue) && h->paramRootValue(i,pi.id,&base)==1)return fail("modulation_active");
+        const int rootStatus=CU_HOST_HAS_FN(h,paramRootValue)?h->paramRootValue(i,pi.id,&base):-1;
+        if(rootStatus==1)return fail("modulation_active");
         if(pi.stepCount!=0 || !(pi.flags&1) || (pi.flags&(2|16|32768|65536)))return fail("requires_automatable_parameter");
         if(h->insertTopbarState(i,&bar)!=0||!bar.hasAutomation)return fail("automation_unavailable");
         armed=bar.writeEnabled!=0;
+        p.readBefore=bar.readEnabled!=0;
+        p.writeBefore=armed;
+        p.canArm=rootStatus==0 && !bar.writeActive && CU_HOST_HAS_FN(h,insertBypassed) && !h->insertBypassed(i) &&
+            CU_HOST_HAS_FN(h,setInsertWriteEnabled) && CU_HOST_HAS_FN(h,setInsertReadEnabled) &&
+            CU_HOST_HAS_FN(h,undoInProgress);
         auto s=transport();
         out+=transportInfo(s)+",\"read_enabled\":"+flag(bar.readEnabled!=0)+
             ",\"auto_play_write_available\":"+flag(!bar.writeActive && canControl(h,s));
@@ -173,12 +215,19 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
         ",\"write_enabled\":"+flag(armed)+",\"time_base\":\"milliseconds_from_gesture_start\",\"duration_ms\":"+num(p.pts.p[r.limit-1].ms);
     p.identity=mapping(h,p.instance);
     if(p.identity.generation<0)return fail("parameter_changed");
+    p.canArm=p.canArm && p.identity.generation>0 && p.identity.device!=0;
+    if(!qc)out+=",\"auto_write_available\":"+flag(p.canArm);
     if(!plan){
         auto id=issue(p,false);
         if(id.empty())return fail("preview_queue_full");
         return out+",\"applied\":false,\"expires_seconds\":120,\"ticket\":"+quote(id.c_str())+"}";
     }
-    if(!armed&&!managed)return fail("write_not_armed");
+    if(!armed&&!managed&&!autoWrite)return fail("write_not_armed");
+    if(autoWrite){
+        if(bar.writeActive)return fail("already_writing");
+        if(!plan->canArm||!p.canArm)return fail("auto_write_unavailable");
+        if(plan->readBefore!=p.readBefore || plan->writeBefore!=armed)return fail("stale_preview");
+    }
     if(plan->identity!=p.identity||plan->instance!=p.instance||p.parameter!=plan->parameter||p.source!=plan->source||p.label!=plan->label||p.trackName!=plan->trackName)return fail("stale_preview");
     if(CU_HOST_HAS_FN(h,undoInProgress)&&h->undoInProgress())return fail("undo_busy");
     if(running)return fail("automation_in_progress");
@@ -197,16 +246,24 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
         live.project=root;
         live.managed=true;live.originalWrite=armed;live.originalRead=bar.readEnabled!=0;
     }
+    if(autoWrite){
+        if(s.recording || s.punch)return fail("record_or_punch_active");
+        live.autoWrite=true;live.originalRead=p.readBefore;live.originalWrite=armed;
+        live.armedRead=p.readBefore;
+    }
     live.watched=watch.held;watch.held=false;
     live.last=live.start=GetTickCount64();running=true;
-    if(managed){
+    if(managed || autoWrite){
         if(!armed){
             live.touchedWrite=true;
             h->setInsertWriteEnabled(p.instance,1);
-            if(!currentBar(bar)||!bar.writeEnabled){
+            if(!currentBar(bar)||!bar.writeEnabled||bar.writeActive){
                 finishCurve("write_enable_failed");return fail("write_enable_failed");
             }
         }
+        live.armedRead=bar.readEnabled!=0;
+    }
+    if(managed){
         auto now=transport();
         if(!now.valid || now.playing!=s.playing || now.recording || now.punch || !sameProject()){
             finishCurve("transport_changed");return fail("transport_changed");
@@ -217,10 +274,13 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
             if(!live.startSent){finishCurve("playback_refused");return fail("playback_refused");}
         }
     }
-    if(mapping(h,p.instance)!=p.identity){finishCurve("stopped_mapping_change");return fail("stale_preview");}
+    if(!running || mapping(h,p.instance)!=p.identity){
+        finishCurve("stopped_mapping_change");return fail("stale_preview");
+    }
     if(!live.startSent && !beginGesture()){finishCurve("stopped_control_error");return fail("control_error");}
     record(Activity::Started,p);
     if(clockSignal)SetEvent(clockSignal);
-    return out+",\"auto_play_write\":"+flag(managed)+",\"start_sent\":"+flag(live.startSent)+
+    return out+",\"auto_play_write\":"+flag(managed)+",\"auto_write\":"+flag(autoWrite)+
+        ",\"write_changed\":"+flag(live.touchedWrite)+",\"start_sent\":"+flag(live.startSent)+
         ",\"gesture_started\":"+flag(live.begun)+",\"state\":"+quote(live.state)+",\"timeline_verified\":false}";
 }

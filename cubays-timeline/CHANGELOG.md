@@ -1,5 +1,11 @@
 # Changes
 
+## 2.5.0 - 2026-12-21
+
+- Add opt-in Write arming for real-time insert automation. Check R/W after completion or cancellation and preserve existing user switches. Arrange playback separately.
+
+- Stop Auto W when the host reports a loss of write activity. Report unconfirmed and partial takes separately from completion.
+
 ## 2.4.1 - 2026-12-21
 
 - Subscribe to same-project file changes through a local project-data size query. Invalidate track IDs, pending previews and recent activity after Save As or Save New Version. No project settings are written.

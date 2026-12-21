@@ -1,4 +1,6 @@
-# Cubase Codex Bridge 2.4.1
+# Cubase Codex Bridge 2.5.0 · Preview
+
+> **Auto W preview.** Save, close, reopen and replay were verified for a 3.1 s insert curve on Cubase 16.0.10.208 and Cubays 1.2.1. A longer take can stop early even with W enabled. Check the result after each take.
 
 [简体中文](README.md) · **English** · [Tool guide](cubays-timeline/README.en.md)
 
@@ -8,11 +10,11 @@ This independent Windows mod connects Codex to Cubase through the official Cubay
 
 | Installation | Recommendation |
 | --- | --- |
-| Cubase 16.0.10.208 with [Cubays 1.2.x](https://github.com/Cubays/cubays/releases/tag/v1.2.1) | Use the 2.4 SDK package for mixing. Mixer API tested on Cubase 16.0.10.208 with Cubays 1.2.1. |
+| Cubase 16.0.10.208 with [Cubays 1.2.x](https://github.com/Cubays/cubays/releases/tag/v1.2.1) | Use the 2.5 SDK package for mixing. Mixer API tested on Cubase 16.0.10.208 with Cubays 1.2.1. |
 | Cubase 16.0.5.174 with [Cubays 1.0.0](https://github.com/Cubays/cubays/releases/tag/v1.0.0) | Use the same SDK package. Cubays 1.2.x does not run on this host. |
-| Existing 2.2 installation with the 0.16.3 bridge runtime | Keep [2.2](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.2.0) for automatic W, playback and direct timeline editing. |
+| Existing 2.2 installation with the 0.16.3 bridge runtime | Keep [2.2](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.2.0) for built-in transport control and direct timeline editing. |
 
-2.4 uses public services for track lists, insert parameters and Quick Controls. It can edit local MIDI file copies, including supported Ample articulations. It does not access the live timeline, execute host commands or manage playback. The standard installer keeps CubaysCore.dll untouched.
+2.5 uses public services for track lists, insert parameters and Quick Controls. It can edit local MIDI file copies, including supported Ample articulations. It does not access the live timeline, execute host commands or manage playback. The standard installer keeps CubaysCore.dll untouched.
 
 ## Review in Cubase
 
@@ -20,7 +22,7 @@ Open **Cubays → Codex Bridge** in the Lower Zone. Select a mixer channel, then
 
 1. Ask Codex to preview a parameter edit or live curve. After target checks the panel opens Preview. Tickets last 120 seconds. Use the arrows to browse pending changes.
 2. Select the target track. For a single edit turn W off, press Apply, then Confirm within five seconds. Discard invalidates that ticket. You can also confirm in Codex. Each ticket works once across both surfaces.
-3. The plot shows elapsed gesture time and normalized values. A panel gesture requires W to be armed and leaves transport alone. Stop edit ends the gesture. Check or undo existing changes in Cubase.
+3. For a live curve, check the time and values. During playback, click **Auto W** and **Confirm W** if offered. Otherwise arm W before previewing. Keep playing until the gesture ends. **Stop edit** ends the gesture and leaves earlier points in Cubase. Check the lane before saving.
 
 Activity keeps the last eight parameter actions in memory and clears on project change. Local MIDI file actions and Cubase history are separate. The header shows local readiness or recent requests. Click the permission badge to refresh the check.
 
@@ -28,7 +30,7 @@ Activity keeps the last eight parameter actions in memory and clears on project 
 
 ## Install and connect
 
-Use the 2.4.1 Windows bundle in this local build. You need Windows x64, Python 3.11+ and Codex CLI. Close Cubase, extract the bundle, open PowerShell there and run the commands below. Keep your backup path. If updating an existing registration, skip the last three lines.
+Download the [2.5.0 Windows x64 bundle](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.5.0). You need Windows x64, Python 3.11+ and Codex CLI. Close Cubase, extract the bundle, open PowerShell there and run the commands below. Keep your backup path. If updating an existing registration, skip the last three lines.
 
 ```powershell
 .\Install.ps1 -CheckOnly
@@ -38,7 +40,7 @@ $client = "$env:APPDATA\Cubays\mods\cubays_bridge\client\cubays_mcp.py"
 codex mcp add cubays -- $python -I -B -u $client
 ```
 
-Cubays 1.x can also install the inner `cubays_bridge-2.4.1.zip` in Settings → Mods. A direct upgrade from 2.2 needs the copy policy set again. The script migrates it if absent. Restart Cubase and your MCP session and check `cubase_status`.
+Cubays 1.x can also install the inner `cubays_bridge-2.5.0.zip` in Settings → Mods. A direct upgrade from 2.2 needs the copy policy set again. The script migrates it if absent. Restart Cubase and your MCP session and check `cubase_status`.
 
 ## Enable editing for one project copy
 
@@ -54,11 +56,19 @@ Open that copy in Cubase. Ask Codex to confirm the active project and target tra
 
 To return to read-only mode, run `.\Set-WriteTarget.ps1 -ReadOnly`.
 
-## Plug-in automation
+## Adjust plug-in parameters
 
 For a single adjustment, leave W off. Try “Find Threshold on the selected track’s second insert. Preview a 0.5 dB reduction. Show the old and proposed values and wait for confirmation.”
 
-The SDK build can send timed gestures to a continuous parameter already armed for Write. It cannot start playback or confirm the resulting timeline. For automatic playback keep the 2.2 setup above. On that version, place the cursor, specify the parameter, range and duration, review the preview and approve the take only if `auto_play_write_available=true`. Codex can then arm W, start playback and attempt to restore the original switches. Check the curve in Cubase.
+### Write plug-in automation
+
+> In the test copy, preview a three-second dip in the second insert’s Gain. After I approve, start playback in Cubase, temporarily arm W, write the curve, restore R/W, then stop and check the result.
+
+1. Position the cursor and approve the preview, including the target and timing. With permission, Codex can operate Cubase’s transport menu. Otherwise arrange playback separately. The SDK has no transport control. Keep recording and punch off.
+2. When the preview returns `auto_write_available=true`, Codex can enable W during playback and send the gesture. A previously enabled W stays on. Quick Controls and unsupported inserts require manual W.
+3. Check `switches_restored` after completion or cancellation. To hear the curve if R was originally off, enable R and leave W off. Save a new version and replay it to check persistence. [Tool calls and limits](cubays-timeline/README.en.md#timed-gestures)
+
+**Tested on Cubase 16.0.10.208 with Cubays 1.2.1.** A 3.1 s insert gesture replayed after saving and reopening a test copy. A 6.2 s ramp played back in the same session at a later project position. Cubase can change the shape between points. In other takes, Write activity dropped while W was still enabled. If the bridge reports `stopped_write_inactive` or `write_activity_missing`, stop playback, inspect the lane and check R/W. Earlier points may remain. Never resubmit automatically.
 
 ## Privacy and recovery
 

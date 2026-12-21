@@ -1,4 +1,6 @@
-# Cubase Bridge 2.4.1 · SDK 混音版
+# Cubase Bridge 2.5.0 · SDK 混音版 · 预览版
+
+> **自动开 W 预览版**　保存、重开和回放验证覆盖 Cubase 16.0.10.208 + Cubays 1.2.1 上的一条 3.1 秒插入插件曲线。长手势可能在 W 仍开启时中断，每次写完请核对曲线。
 
 **简体中文** · [English](README.en.md) · [快速入门](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/README.md)
 
@@ -10,7 +12,7 @@
 
 1. 在 Codex 中要求预览参数调整或实时曲线。通过目标检查后，面板切到「写入预览」。预览有效期 120 秒。用左右箭头切换待处理的预览。
 2. 选中对应的轨道。单次调整先关 W，点「应用」，再于 5 秒内点「确认写入」。点「丢弃」会让预览立即失效。也可以只在 Codex 中确认，每条预览只能提交一次。
-3. 曲线横轴是手势开始后的时间，纵轴是归一化值。面板发送手势需要目标 W 已开，面板不会自动播放。点「停止手势」可结束桥接手势，已写入的部分仍需在 Cubase 核查或撤销。
+3. 写曲线时先核对时间和数值。播放中点「自动开 W」，再点「确认开 W」。没有这个选项时，先手动打开 W，再重新预览。请保持播放直到手势结束。「停止手势」会保留已写入的部分，保存前请核对自动化轨。
 
 「最近操作」在内存中保留最近 8 条参数记录，换工程会清空。本机 MIDI 文件操作和宿主历史不在其中。标题栏显示本机服务状态和近期请求。点权限标记可刷新检查。
 
@@ -25,7 +27,11 @@
 
 ## 定时手势
 
-用 `cubase_preview_automation` 或 `cubase_preview_qc_automation` 预览连续参数。控制点 2 到 32 个，从 0 毫秒开始，间隔至少 40 毫秒，最长 30 秒。标准版 `auto_play_write_available` 为 false。只有在目标 W 已开、走带安排妥当且明确确认实时手势后才能提交。传入 `confirm_live_curve=true`，省略 `auto_play_write`。用 `cubase_automation_status` 跟进，必要时用 `cubase_stop_automation` 停止。写入结果以 Cubase 里的曲线为准。参数映射或插件实例变化后，需要重新读取和预览。
+1. 用 `cubase_preview_automation` 预览可自动化的连续参数。输入 2 至 32 个归一化控制点，从 0 毫秒开始，间隔至少 40 毫秒，最长 30 秒。时间从手势开始计算，与工程绝对位置无关。
+2. 核对目标、曲线和初始 R/W，取得本次写入授权。另行开始播放并确认已经走带。标准版没有走带接口，不传 `auto_play_write`。关闭录音和穿插录音。
+3. 如果预览返回 `auto_write_available=true`，向 `cubase_apply_edit` 提交一次性票据，同时传 `confirm_live_curve=true` 和 `auto_write=true`。桥接仅在需要时开 W。不支持自动开 W 或使用 `cubase_preview_qc_automation` 时，先手动开 W 再预览，提交时省略 `auto_write`。
+4. 轮询 `cubase_automation_status`。自动开 W 时，宿主没有报告写入活动会返回 `write_activity_missing`，写入活动中断会返回 `stopped_write_inactive`。遇到这些状态要停止播放，检查是否只录入了一部分，禁止自动重试。需要取消时调用 `cubase_stop_automation`。结束或取消时，桥接先关自己打开的 W，再尝试恢复 R。原先开启的 W 会保留，手动关闭 W 优先。若 `switches_restored=false`，请手动核对开关。插件实例或参数映射变化后要重新预览。
+5. 另行停止播放。`gesture_completed` 和 `host_write_active_seen` 都不能证明保存成功。请检查自动化轨，或重开已保存的副本，打开 R、关闭 W 再播放核对。`timeline_verified` 仍为 false。
 
 ## 本机 MIDI 文件
 

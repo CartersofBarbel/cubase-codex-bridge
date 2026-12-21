@@ -12,6 +12,7 @@ constexpr uint32_t magic = 0x31524243; // CBR1
 constexpr uint32_t TestTimeline=21;
 constexpr uint32_t ApplyManagedCurve=22;
 constexpr uint32_t PublishPreview=23;
+constexpr uint32_t ApplyAutoWrite=24; // explicit switch management, no transport
 enum Op : uint32_t { Status=1, Tracks, Inserts, Parameters, QuickControls, PlanParam, PlanQuick, Apply, Actions, PlanAction, PlanCurve, PlanQcCurve, CurveState, CurveCancel, ApplyCurve, TimelineStatus, TimelineTracks, TimelineDetail, PlanTimeline, ApplyTimeline };
 struct Point {uint32_t ms,level;};
 struct Delta {

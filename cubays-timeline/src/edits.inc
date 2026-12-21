@@ -27,6 +27,7 @@ struct Plan {
     S source,label,trackName,before,after;
     uint64_t serial=0;
     bool published=false;
+    bool canArm=false,readBefore=false,writeBefore=false;
 };
 #include "panel_state.inc"
 std::unordered_map<uint64_t,Plan> edits;

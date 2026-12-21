@@ -28,6 +28,11 @@ try:
         assert len(offered)==21 and "cubase_preview_live_midi" not in b.EXPOSED
         assert rpc("tools/call",{"name":"cubase_preview_event","arguments":{}})["error"]["code"]==-32602
         apply_schema=next(t for t in offered if t["name"]=="cubase_apply_edit")["inputSchema"]
+        assert apply_schema["properties"]["auto_write"]["type"]=="boolean"
+        assert b.invoke("cubase_apply_edit",dict(ticket="a"+"1"*16,auto_write=True))["error"]=="confirm_live_curve_required"
+        assert b.invoke("cubase_apply_edit",dict(ticket="e"+"1"*16,auto_write=True))["error"]=="wrong_ticket_type"
+        assert b.invoke("cubase_apply_edit",dict(ticket="a"+"1"*16,auto_write=True,auto_play_write=True))["error"]=="auto_write_conflict"
+        assert b.invoke("cubase_apply_edit",dict(ticket="a"+"1"*16,confirm_live_curve=True,auto_write=True))["error"]=="invalid_or_spent_ticket"
         assert not {"verify_then_undo","auto_play_write"} & apply_schema["properties"].keys()
         assert rpc("tools/call",{"name":"cubase_apply_edit","arguments":{"auto_play_write":True}})["error"]["code"]==-32602
         assert invoke("status")["adapter"]=="sdk_only" and not invoke("status")["native_commands"]

@@ -156,7 +156,7 @@ bool valid(const Request& r) noexcept {
         case Parameters: return r.track && r.slot>=1 && r.slot<=256 && r.limit>=1 && r.limit<=32;
         case PlanParam: return r.track && r.slot>=1 && r.slot<=256 && r.limit<=1000000000u;
         case PlanQuick: return r.track && r.slot>=1 && r.slot<=8 && !r.offset && r.limit<=1000000000u;
-        case PublishPreview: case Apply: case ApplyCurve: case ApplyManagedCurve: case ApplyTimeline:case TestTimeline:return r.track && !r.slot && !r.limit && !r.offset;
+        case PublishPreview: case Apply: case ApplyCurve: case ApplyManagedCurve: case ApplyAutoWrite: case ApplyTimeline:case TestTimeline:return r.track && !r.slot && !r.limit && !r.offset;
         case TimelineTracks:return !r.track && !r.slot && r.limit>=1&&r.limit<=128;
         case TimelineDetail:return r.track && !r.slot && !r.limit;
         case PlanTimeline:return r.track && r.slot>=1&&r.slot<=7&&r.limit>=1&&r.limit<=(r.slot==7?512u:32u);
@@ -185,7 +185,8 @@ static S execute(const CuHost* h,const Request& input,const Points& pts) {
         return curveState(h);
     }
     const bool managed=input.op==ApplyManagedCurve;
-    bool applying=input.op==Apply || input.op==ApplyCurve || managed || input.op==ApplyTimeline || input.op==TestTimeline;
+    const bool autoWrite=input.op==ApplyAutoWrite;
+    bool applying=input.op==Apply || input.op==ApplyCurve || managed || autoWrite || input.op==ApplyTimeline || input.op==TestTimeline;
     if(applying && running)return fail("automation_in_progress");
     Request r=input;
     std::optional<Plan> plan;
@@ -196,8 +197,8 @@ static S execute(const CuHost* h,const Request& input,const Points& pts) {
         if(GetTickCount64()>plan->expires)return fail("ticket_expired");
         r=plan->req;
         if((input.op==ApplyTimeline||input.op==TestTimeline)!=(r.op==PlanTimeline))return fail("wrong_ticket_type");
-        if((managed || input.op==ApplyCurve)!=(r.op==PlanCurve || r.op==PlanQcCurve))return fail("wrong_ticket_type");
-        if(managed && r.op!=PlanCurve)return fail("insert_only");
+        if((managed || autoWrite || input.op==ApplyCurve)!=(r.op==PlanCurve || r.op==PlanQcCurve))return fail("wrong_ticket_type");
+        if((managed || autoWrite) && r.op!=PlanCurve)return fail("insert_only");
     }
     char folder[4096]={};
     const int pathLen=h->projectDir(folder,sizeof folder);
@@ -232,7 +233,7 @@ static S execute(const CuHost* h,const Request& input,const Points& pts) {
     if (r.op==Status) {
         bool writable=inScope(h,folder,pathLen);
         return output+",\"cubase\":"+quote(h->hostVersion?h->hostVersion:"")+
-            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.4.1\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
+            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.5.0\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
             flag(CU_HOST_HAS_FN(h,trackQcRead))+
             ",\"canvas\":"+flag(bridgePanel::registered())+",\"adapter\":"+quote(adapter::api.reason)+",\"timeline_supported\":"+flag(adapter::api.timeline)+
             ",\"plugin_identity\":"+flag(CU_SVC_HAS_FN(CuPluginsApi,adapter::api.plugins,deviceIdOfInsert))+
@@ -270,7 +271,7 @@ static S execute(const CuHost* h,const Request& input,const Points& pts) {
         watch.held=true;
     }
     if(editing || curve) {
-        S result=editing?edit(h,t,r,plan,output):prepareCurve(h,t,r,plan,pts,watch,output,managed);
+        S result=editing?edit(h,t,r,plan,output):prepareCurve(h,t,r,plan,pts,watch,output,managed,autoWrite);
         if(plan && !result.starts_with("{\"ok\":true"))record(Activity::Refused,*plan);
         return result;
     }

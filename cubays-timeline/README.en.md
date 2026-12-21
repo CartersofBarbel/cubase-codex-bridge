@@ -1,4 +1,6 @@
-# Cubase Bridge 2.4.1 · SDK mixer
+# Cubase Bridge 2.5.0 · SDK mixer · Preview
+
+> **Auto W preview.** Save, close, reopen and replay were verified for a 3.1 s insert curve on Cubase 16.0.10.208 and Cubays 1.2.1. A longer take can stop early even with W enabled. Check the result after each take.
 
 **English** · [简体中文](README.md) · [Quick start](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/README.en.md)
 
@@ -10,7 +12,7 @@ Open **Cubays → Codex Bridge** in the Lower Zone. Select a mixer channel, then
 
 1. Ask Codex to preview a parameter edit or live curve. After target checks the panel opens Preview. Tickets last 120 seconds. Use the arrows to browse pending changes.
 2. Select the target track. For a single edit turn W off, press Apply, then Confirm within five seconds. Discard invalidates that ticket. You can also confirm in Codex. Each ticket works once across both surfaces.
-3. The plot shows elapsed gesture time and normalized values. A panel gesture requires W to be armed and leaves transport alone. Stop edit ends the gesture. Check or undo existing changes in Cubase.
+3. For a live curve, check the time and values. During playback, click **Auto W** and **Confirm W** if offered. Otherwise arm W before previewing. Keep playing until the gesture ends. **Stop edit** ends the gesture and leaves earlier points in Cubase. Check the lane before saving.
 
 Activity keeps the last eight parameter actions in memory and clears on project change. Local MIDI file actions and Cubase history are separate. The header shows local readiness or recent requests. Click the permission badge to refresh the check.
 
@@ -25,7 +27,11 @@ Activity keeps the last eight parameter actions in memory and clears on project 
 
 ## Timed gestures
 
-Use `cubase_preview_automation` or `cubase_preview_qc_automation`. Choose a continuous automatable parameter, 2–32 points over at most 30 seconds, starting at 0 ms, at least 40 ms apart. On the SDK build `auto_play_write_available` is false. Submit only after explicit approval for a live gesture with Write already enabled and transport arranged. Use `confirm_live_curve=true`, omit `auto_play_write`. Monitor `cubase_automation_status`, cancel with `cubase_stop_automation`. Verify the lane yourself. If the plug-in mapping or device changes, read the parameters again and request a fresh preview.
+1. Preview a continuous, automatable parameter with `cubase_preview_automation`. Supply 2–32 normalized points starting at 0 ms, at least 40 ms apart, up to 30 s. Time starts at the first gesture, independent of project position.
+2. Review the target, curve and initial R/W. Obtain approval for the take. Arrange playback separately and confirm it has started. The SDK has no transport control. Leave recording and punch off. Omit `auto_play_write`.
+3. If `auto_write_available=true`, call `cubase_apply_edit` once with the preview ticket, `confirm_live_curve=true` and `auto_write=true`. The bridge enables W only if needed. If unavailable or using `cubase_preview_qc_automation`, arm W manually before preview and omit `auto_write`.
+4. Poll `cubase_automation_status`. If Auto W reports `write_activity_missing` or `stopped_write_inactive`, stop playback and check for a partial take. Never retry automatically. Cancel with `cubase_stop_automation`. Completion and cancellation both attempt to restore owned changes, W first, then R. An existing W stays on. A manual disarm takes priority. Check the switches yourself if `switches_restored=false`. A device or mapping change requires a new preview.
+5. Stop playback separately. `gesture_completed` and `host_write_active_seen` cannot establish that the curve was saved. Verify the lane or reopen the saved copy and replay with R on and W off. `timeline_verified` stays false.
 
 ## Local MIDI files
 
@@ -53,7 +59,7 @@ The default mappings follow section 2.2 of the Ample Sound AGTC, AGLP, and AGSC 
 
 ## Privacy and project protection
 
-- The named pipe accepts connections from the same Windows logon session. The bridge and Python client do not open a network listener, capture audio, or upload MIDI files or raw note streams. An approved live insert take can start Cubase playback through the current outputs. The calling client can receive project paths, track names, plug-in displays, aggregate results, and your instructions. Keep raw MIDI and screenshots out of chats and public issues.
+- The named pipe accepts connections from the same Windows logon session. The bridge and Python client do not open a network listener, capture audio, or upload MIDI files or raw note streams. During a take, Cubase plays through the current outputs. The calling client can receive project paths, track names, plug-in displays, aggregate results, and your instructions. Keep raw MIDI and screenshots out of chats and public issues.
 - Starting Codex outside your project folder can reduce accidental access. Other programs and separately authorized file tools have their own permissions. Personal ChatGPT users can turn off **Improve the model for everyone** in Data Controls. See [Codex data use](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) and [Data Controls](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt).
 - The write policy is a single absolute CPR path in `%APPDATA%\Cubays\settings\cubays_bridge\write-target.txt`, encoded as UTF-8 without a BOM. The release omits this file. MCP tools cannot change it. Without an approved target, the bridge allows basic read-only queries.
 - Cubays reports the project directory. The bridge cannot independently identify the exact open file. Keep **one CPR copy in a dedicated folder**. Extra CPR, BAK, or NPR files at the top level, linked paths, and path mismatches can block writes. Never open another project in that folder.

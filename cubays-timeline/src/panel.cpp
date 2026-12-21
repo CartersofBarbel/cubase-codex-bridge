@@ -272,10 +272,12 @@ struct Ink {
         const bool armed=v.armed==p.ticket && now<v.until;
         // Starting a live gesture on the canvas never manages playback.
         const char* description=!v.allowed?tr("只读","Read only"):!p.selected?tr("请选中目标轨","Select target"):
+            p.autoWrite?tr("播放中确认 · 结束恢复 R/W","During playback · restore R/W"):
             p.curve?tr("需开启 W · 不自动播放","W required · no playback"):tr("单次调整","Single edit");
         label({r.x,bottom,r.w-176,29},description,muted,CU_FONT_SMALL);
         button({r.x+r.w-166,bottom,64,28},Reject,tr("丢弃","Discard"),muted,false,p.ticket);
-        const char* title=p.curve?(armed?tr("确认手势","Confirm"):tr("发送手势","Gesture")):
+        const char* title=p.autoWrite?(armed?tr("确认开 W","Confirm W"):tr("自动开 W","Auto W")):
+            p.curve?(armed?tr("确认手势","Confirm"):tr("发送手势","Gesture")):
             (armed?tr("确认写入","Confirm"):tr("应用","Apply"));
         button({r.x+r.w-94,bottom,94,28},can?Accept:None,title,can?(armed?amber:accent):muted,can,p.ticket);
     }

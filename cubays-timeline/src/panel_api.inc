@@ -18,6 +18,7 @@ Panel snapshot(const CuHost* h,int index) {
         v.selected=it!=ids.end() && it->second==p.req.track;
     }
     v.curve=p.req.op==PlanCurve || p.req.op==PlanQcCurve;
+    v.autoWrite=p.canArm && !p.writeBefore;
     v.quick=p.req.op==PlanQuick || p.req.op==PlanQcCurve;
     v.track=p.trackName;v.source=p.source;v.label=p.label;v.slot=p.req.slot;
     v.from=p.from;v.to=p.to;v.before=p.before;v.after=p.after;
@@ -51,9 +52,10 @@ bool decide(const CuHost* h,uint64_t id,Decision action) {
     }
     const auto here=ids.find(h->activeTrack());
     if(here==ids.end() || here->second!=p.req.track || !permission(h))return false;
-    // A button never starts transport or enables W. Use the same one-shot
-    // scope, identity, generation and automation checks as the MCP caller.
+    // The reviewed card explicitly offers Auto W when it is available.
+    // Neither the manual nor the Auto W action sends a transport command.
     const bool curve=p.req.op==PlanCurve || p.req.op==PlanQcCurve;
-    auto result=execute(h,{magic,curve?ApplyCurve:Apply,id,0,0,0,0},{});
+    const auto op=(p.canArm && !p.writeBefore)?ApplyAutoWrite:uint32_t(curve?ApplyCurve:Apply);
+    auto result=execute(h,{magic,op,id,0,0,0,0},{});
     return result.starts_with("{\"ok\":true");
 }
