@@ -1,4 +1,6 @@
-# Cubase Bridge 2.5.0 · SDK mixer · Preview
+# Cubase Bridge 2.5.1 · SDK mixer · Preview
+
+**Local test build.** When R and W are both off, Auto W requests Read and checks it before enabling Write. It leaves pre-existing Read and Write settings under user control. In `cubase_automation_status`, check `read_prepared`, `inactive_at_ms`, `read_at_loss`, `write_at_loss` and `max_tick_gap_ms`. These report observations on the UI thread. If recording activity drops, inspect the lane and the switches. A completed gesture does not prove persistence.
 
 > **Auto W preview.** Save, close, reopen and replay were verified for a 3.1 s insert curve on Cubase 16.0.10.208 and Cubays 1.2.1. A longer take can stop early even with W enabled. Check the result after each take.
 

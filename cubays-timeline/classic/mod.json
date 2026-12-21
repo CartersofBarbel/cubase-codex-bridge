@@ -2,7 +2,7 @@
   "id": "cubays_bridge",
   "name": "Cubase Codex Bridge",
   "author": "CartersofBarbel",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "dll": "cubays_bridge.dll",
   "cubase": [
     "16.0.5.174"

@@ -1,4 +1,6 @@
-# Cubase Bridge 2.5.0 · SDK 混音版 · 预览版
+# Cubase Bridge 2.5.1 · SDK 混音版 · 预览版
+
+**本机测试版**　R/W 均关闭时，自动写入会先开启并核对 R，再开启 W。保留原来开启的开关。用 `cubase_automation_status` 查看是否准备了 R（`read_prepared`）、活动中断时间（`inactive_at_ms`）、中断时的 R/W（`read_at_loss`、`write_at_loss`）和最大回调间隔（`max_tick_gap_ms`）。这些数据来自界面线程。若中断，请核对自动化轨和开关。手势完成也不能证明工程已保存。
 
 > **自动开 W 预览版**　保存、重开和回放验证覆盖 Cubase 16.0.10.208 + Cubays 1.2.1 上的一条 3.1 秒插入插件曲线。长手势可能在 W 仍开启时中断，每次写完请核对曲线。
 

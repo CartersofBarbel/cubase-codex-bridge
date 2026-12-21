@@ -21,6 +21,8 @@ bool failWatch=false, hideSecond=false;
 std::string testFolder;
 bool armed=false;
 bool reading=false,denyArm=false,busyWriting=false;
+bool denyRead=false,requireReadFirst=false,readMissingAtArm=false;
+int readEnables=0,writeEnables=0;
 int began=0,ended=0,writes=0;
 int generation=1;
 CuDeviceId device=7;
@@ -198,10 +200,16 @@ int wmain(int argc, wchar_t** argv) try {
         b->hasAutomation=1;b->writeEnabled=armed;b->readEnabled=reading;b->writeActive=busyWriting;return 0;
     };
     H.setInsertWriteEnabled=[](CuInsert,int on){
+        if(on)++writeEnables;
+        if(on && requireReadFirst && !reading){readMissingAtArm=true;return;}
         if(denyArm && on)return;
         armed=on!=0;if(on)reading=true;
     };
-    H.setInsertReadEnabled=[](CuInsert,int on){reading=on!=0;};
+    H.setInsertReadEnabled=[](CuInsert,int on){
+        if(on)++readEnables;
+        if(on && denyRead)return;
+        reading=on!=0;
+    };
     TestTransport tr;testTransport=&tr;
     int beginBefore=began;
     expect(preview().find("\"auto_play_write_available\":true")!=s.npos && !armed && !reading && !tr.playing);
@@ -283,6 +291,7 @@ int wmain(int argc, wchar_t** argv) try {
     tr={}; testTransport=nullptr;
     H.paramRootValue=[](CuInsert,uint32_t,double*){return 0;};
     H.undoInProgress=[](){return 0;};
+    requireReadFirst=true;
     auto autoW=[&](){return query(&H,{magic,ApplyAutoWrite,ticket(preview()),0,0,0,0});};
     expect(valid({magic,ApplyAutoWrite,1,0,0,0,0}));
     expect(!valid({magic,ApplyAutoWrite,1,1,0,0,0}));
@@ -298,14 +307,23 @@ int wmain(int argc, wchar_t** argv) try {
     const int finalWrites=writes;
     pump();expect(!armed&&!reading&&!isRunning()&&writes==finalWrites&&began==ended);
     expect(request(CurveState).find("stopped_write_inactive")!=s.npos);
+    expect(request(CurveState).find("\"write_at_loss\":true")!=s.npos);
+    expect(request(CurveState).find("\"read_at_loss\":true")!=s.npos);
     autoW();Sleep(130);pump();expect(!armed&&!reading&&began==ended);
     expect(request(CurveState).find("write_activity_missing")!=s.npos);
     expect(request(CurveState).find("\"switches_restored\":true")!=s.npos);
+    auto readsBefore=readEnables;
     reading=true;autoW();expect(armed);stopAutomation();expect(!armed&&reading);
+    expect(readEnables==readsBefore&&!readMissingAtArm);
     armed=true;autoW();expect(isRunning());stopAutomation();expect(armed&&reading);
     reading=armed=false;
     busyWriting=true;expect(autoW().find("already_writing")!=s.npos&&!armed);busyWriting=false;
-    denyArm=true;expect(autoW().find("write_enable_failed")!=s.npos&&!armed&&!isRunning());denyArm=false;
+    auto armsBefore=writeEnables;
+    denyRead=true;expect(autoW().find("read_enable_failed")!=s.npos&&!armed&&!reading&&!isRunning());denyRead=false;
+    expect(writeEnables==armsBefore&&watchCount==0);
+    denyArm=true;expect(autoW().find("write_enable_failed")!=s.npos&&!armed&&!reading&&!isRunning());denyArm=false;
+    expect(request(CurveState).find("\"switches_restored\":true")!=s.npos);
+    expect(request(CurveState).find("\"read_prepared\":true")!=s.npos);
     autoW();armed=false;pump();expect(!isRunning()&&!armed&&reading);
     expect(request(CurveState).find("\"switches_restored\":false")!=s.npos);
     reading=false;autoW();++generation;parametersChanged();
@@ -314,6 +332,7 @@ int wmain(int argc, wchar_t** argv) try {
     H.paramRootValue=nullptr;
     expect(autoW().find("auto_write_unavailable")!=s.npos&&!armed&&!isRunning());
     expect(!tr.starts&&!tr.stops);
+    expect(!readMissingAtArm);requireReadFirst=false;
     adapter::api={};H.service=nullptr;
     testTransport=nullptr;armed=true;
     apply(ticket(preview()));projectChanged();expect(!isRunning() && began==ended && watchCount==0);

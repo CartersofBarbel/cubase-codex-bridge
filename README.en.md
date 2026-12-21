@@ -1,4 +1,6 @@
-# Cubase Codex Bridge 2.5.0 · Preview
+# Cubase Codex Bridge 2.5.1 · Preview
+
+**Local test build.** When R and W are both off, Auto W requests Read and checks it before enabling Write. It leaves pre-existing Read and Write settings under user control. In `cubase_automation_status`, check `read_prepared`, `inactive_at_ms`, `read_at_loss`, `write_at_loss` and `max_tick_gap_ms`. These report observations on the UI thread. If recording activity drops, inspect the lane and the switches. A completed gesture does not prove persistence.
 
 > **Auto W preview.** Save, close, reopen and replay were verified for a 3.1 s insert curve on Cubase 16.0.10.208 and Cubays 1.2.1. A longer take can stop early even with W enabled. Check the result after each take.
 
@@ -30,7 +32,7 @@ Activity keeps the last eight parameter actions in memory and clears on project 
 
 ## Install and connect
 
-Download the [2.5.0 Windows x64 bundle](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.5.0). You need Windows x64, Python 3.11+ and Codex CLI. Close Cubase, extract the bundle, open PowerShell there and run the commands below. Keep your backup path. If updating an existing registration, skip the last three lines.
+Use the local 2.5.1 Windows x64 test bundle. You need Windows x64, Python 3.11+ and Codex CLI. Close Cubase, extract the bundle, open PowerShell there and run the commands below. Keep your backup path. If updating an existing registration, skip the last three lines.
 
 ```powershell
 .\Install.ps1 -CheckOnly
@@ -40,7 +42,7 @@ $client = "$env:APPDATA\Cubays\mods\cubays_bridge\client\cubays_mcp.py"
 codex mcp add cubays -- $python -I -B -u $client
 ```
 
-Cubays 1.x can also install the inner `cubays_bridge-2.5.0.zip` in Settings → Mods. A direct upgrade from 2.2 needs the copy policy set again. The script migrates it if absent. Restart Cubase and your MCP session and check `cubase_status`.
+Cubays 1.x can also install the inner `cubays_bridge-2.5.1.zip` in Settings → Mods. A direct upgrade from 2.2 needs the copy policy set again. The script migrates it if absent. Restart Cubase and your MCP session and check `cubase_status`.
 
 ## Enable editing for one project copy
 

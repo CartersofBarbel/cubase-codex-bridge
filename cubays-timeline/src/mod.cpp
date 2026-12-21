@@ -39,7 +39,7 @@ extern "C" CU_EXPORT int CubaysModMain(const CuHost* h) {
         cbread::observeTransport(h);
         if(!bridgePanel::start(h))h->log(h,CU_LOG_WARN,"Bridge panel unavailable. MCP remains active.");
     }catch(...){return fail(h,"initialization exception");}
-    h->log(h,CU_LOG_INFO,"Cubase Bridge 2.5.0 ready, local pipe, pid=%lu",GetCurrentProcessId());
+    h->log(h,CU_LOG_INFO,"Cubase Bridge 2.5.1 ready, local pipe, pid=%lu",GetCurrentProcessId());
     return 0;
 }
 extern "C" CU_EXPORT void CubaysModExit(){bridgePanel::stop();bridgePipe::stop();}

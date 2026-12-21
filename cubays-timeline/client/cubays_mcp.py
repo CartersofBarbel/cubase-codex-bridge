@@ -1,4 +1,4 @@
-"""Cubase Bridge 2.5.0 -- Python 3.11+ on Windows, standard library only.
+"""Cubase Bridge 2.5.1 -- Python 3.11+ on Windows, standard library only.
 Run with no arguments for MCP over stdio. All file and pipe lookups are local.
 """
 import argparse
@@ -26,7 +26,7 @@ return_midi=load_sibling("return_midi")
 techniques=['sustain','harmonic','palm_mute','slide_in','slide_out','legato_slide','hammer_pull','slide_guitar']
 guard=_path.parents[3]/"settings"/"cubays_bridge"/"write-target.txt"
 
-VERSION = "2.5.0"
+VERSION = "2.5.1"
 # Read the manifest paired with this copy of the client, never embed a host ID.
 # An unrecognized/missing manifest must not advertise private operations.
 def is_classic():
@@ -81,6 +81,7 @@ HINTS = {
     "timeline_check_required":"宿主没有完成验证。请检查操作历史，禁止自动重试。",
     "confirm_same_string":"请先确认连奏起始音和目标音在同一弦上。",
     "note_selection_unavailable":"没有可用的选中音符，或序号无效。请核对时间线片段。",
+    "read_enable_failed":"未确认 R 开启，已中止。请核对目标插件的 R/W 状态。",
     "auto_write_unavailable":"请核对插件是否旁通、写入占用、参数映射和 Cubays 设备身份支持。",
     "auto_write_conflict":"自动开 W 和旧版自动走带不可同时指定。",
     "write_not_armed":"手动模式下目标 W 未开。插件自动模式需要重新预览和明确确认。",

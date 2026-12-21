@@ -1,4 +1,6 @@
-# Cubase Codex Bridge 2.5.0 · 预览版
+# Cubase Codex Bridge 2.5.1 · 预览版
+
+**本机测试版**　R/W 均关闭时，自动写入会先开启并核对 R，再开启 W。保留原来开启的开关。用 `cubase_automation_status` 查看是否准备了 R（`read_prepared`）、活动中断时间（`inactive_at_ms`）、中断时的 R/W（`read_at_loss`、`write_at_loss`）和最大回调间隔（`max_tick_gap_ms`）。这些数据来自界面线程。若中断，请核对自动化轨和开关。手势完成也不能证明工程已保存。
 
 > **自动开 W 预览版**　保存、重开和回放验证覆盖 Cubase 16.0.10.208 + Cubays 1.2.1 上的一条 3.1 秒插入插件曲线。长手势可能在 W 仍开启时中断，每次写完请核对曲线。
 
@@ -30,7 +32,7 @@
 
 ## 安装
 
-准备 Windows x64、Python 3.11 以上版本和 Codex CLI。退出 Cubase，解压 [2.5.0 Windows x64 完整包](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.5.0)，在该目录打开 PowerShell。请保留备份路径。已经注册过 cubays 的用户跳过最后三行。
+准备 Windows x64、Python 3.11 以上版本和 Codex CLI。退出 Cubase，解压 本机的 2.5.1 Windows x64 测试包，在该目录打开 PowerShell。请保留备份路径。已经注册过 cubays 的用户跳过最后三行。
 
 ```powershell
 .\Install.ps1 -CheckOnly
@@ -40,7 +42,7 @@ $client = "$env:APPDATA\Cubays\mods\cubays_bridge\client\cubays_mcp.py"
 codex mcp add cubays -- $python -I -B -u $client
 ```
 
-Cubays 1.x 也可在「设置 → Mods」安装内层 `cubays_bridge-2.5.0.zip`。通过这个页面从 2.2 升级要重新指定副本。脚本升级会在没有新配置时迁移旧授权。重启 Cubase 和 Codex 会话后先查 `cubase_status`。
+Cubays 1.x 也可在「设置 → Mods」安装内层 `cubays_bridge-2.5.1.zip`。通过这个页面从 2.2 升级要重新指定副本。脚本升级会在没有新配置时迁移旧授权。重启 Cubase 和 Codex 会话后先查 `cubase_status`。
 
 ## 允许修改一个工程副本
 

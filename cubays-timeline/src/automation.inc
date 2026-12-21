@@ -3,11 +3,13 @@ struct LiveCurve {
     Plan plan{};
     CuTrack track=nullptr;
     bool watched=false,quick=false,observed=false;
-    bool autoWrite=false,armedRead=false;
+    bool autoWrite=false,armedRead=false,preparedRead=false;
     bool managed=false,begun=false,originalRead=false,originalWrite=false;
     bool touchedWrite=false,restored=false,startSent=false,stopSent=false;
     void* project=nullptr;
     uint64_t start=0,last=0,lastActive=0;
+    uint64_t maxTickGap=0,lossAt=0;
+    bool readAtLoss=false,writeAtLoss=false;
     uint32_t samples=0;
     const char* state="idle";
 };
@@ -18,8 +20,13 @@ S curveState(const CuHost*){
     return "{\"ok\":true,\"state\":"+quote(live.state)+",\"gestures_sent\":"+num(live.samples)+
            transportInfo(transport())+",\"auto_play_write\":"+flag(live.managed)+
            ",\"auto_write\":"+flag(live.autoWrite)+",\"write_changed\":"+flag(live.touchedWrite)+
+           ",\"read_prepared\":"+flag(live.preparedRead)+
            ",\"start_sent\":"+flag(live.startSent)+",\"stop_sent\":"+flag(live.stopSent)+
            ",\"switches_restored\":"+((live.managed||live.autoWrite)&&!running?flag(live.restored):"null")+
+           ",\"max_tick_gap_ms\":"+num(live.maxTickGap)+
+           ",\"inactive_at_ms\":"+(live.lossAt?num(live.lossAt-live.start):"null")+
+           ",\"read_at_loss\":"+(live.lossAt?flag(live.readAtLoss):"null")+
+           ",\"write_at_loss\":"+(live.lossAt?flag(live.writeAtLoss):"null")+
            ",\"last_write_active_ms\":"+(live.observed?num(live.lastActive-live.start):"null")+
            ",\"host_write_active_seen\":"+flag(live.observed)+",\"timeline_verified\":false}";
 }
@@ -50,6 +57,13 @@ void restoreSwitches() noexcept {
     auto i=live.plan.instance;
     CuInsertTopbarState bar{};
     if(!currentBar(bar))return;
+    // Read can succeed while Write is refused. Release our Read change
+    // only if there is still no writer and we never acquired Write.
+    if(live.preparedRead && !live.begun && !bar.writeEnabled &&
+       !bar.writeActive && bar.readEnabled){
+        live.h->setInsertReadEnabled(i,0);
+        if(!currentBar(bar))return;
+    }
     // W may have turned R on. Undo only our own changes, always W first.
     if(live.touchedWrite){
         // A user disarm wins. Never turn Write back on or force Read after it.
@@ -110,6 +124,7 @@ bool beginGesture(){
 void pumpCurve(){
     auto h=live.h; auto& p=live.plan; auto& r=p.req;
     const uint64_t now=GetTickCount64();
+    if(live.begun && now>=live.last)live.maxTickGap=std::max(live.maxTickGap,now-live.last);
     if(now-live.last>350){finishCurve("stopped_ui_delay");return;}
     char folder[4096]={};int len=h->projectDir(folder,sizeof folder);
     if(!inScope(h,folder,len) || (live.managed && !sameProject())){finishCurve("stopped_project_change");return;}
@@ -144,6 +159,8 @@ void pumpCurve(){
             live.lastActive=now;
             live.observed=true;
         }else if(live.autoWrite && (live.observed || now-live.start>=350)){
+            live.lossAt=now;
+            live.readAtLoss=bar.readEnabled!=0;live.writeAtLoss=bar.writeEnabled!=0;
             // PerformEdit can still move the plug-in after the host has
             // punched out. Stop instead of reporting a completed take.
             finishCurve(live.observed?"stopped_write_inactive":"write_activity_missing");
@@ -255,9 +272,23 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
     live.last=live.start=GetTickCount64();running=true;
     if(managed || autoWrite){
         if(!armed){
+            // Read and verify R before requesting W. Do not depend on
+            // Cubase implicitly turning on Read inside the Write call.
+            if(autoWrite && !bar.readEnabled){
+                live.preparedRead=true;
+                h->setInsertReadEnabled(p.instance,1);
+                if(!running || !currentBar(bar) || !bar.readEnabled || bar.writeEnabled || bar.writeActive){
+                    finishCurve("read_enable_failed");return fail("read_enable_failed");
+                }
+                live.armedRead=true;
+                if(mapping(h,p.instance)!=p.identity || h->undoInProgress()){
+                    finishCurve("stopped_mapping_change");return fail("stale_preview");
+                }
+            }
             live.touchedWrite=true;
             h->setInsertWriteEnabled(p.instance,1);
-            if(!currentBar(bar)||!bar.writeEnabled||bar.writeActive){
+            if(!running || !currentBar(bar) || !bar.writeEnabled || bar.writeActive ||
+               (autoWrite && !bar.readEnabled)){
                 finishCurve("write_enable_failed");return fail("write_enable_failed");
             }
         }

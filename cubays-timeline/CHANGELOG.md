@@ -1,5 +1,10 @@
 # Changes
 
+## 2.5.1 - Local candidate
+
+- Check Read before arming Write. Restore it if Write fails. Capture switch values at activity loss, plus elapsed time and the largest UI callback gap.
+- Keep the existing stop-on-loss behavior. No automatic rearming or transport commands.
+
 ## 2.5.0 - 2026-12-21
 
 - Add opt-in Write arming for real-time insert automation. Check R/W after completion or cancellation and preserve existing user switches. Arrange playback separately.
