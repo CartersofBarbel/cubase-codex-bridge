@@ -83,11 +83,26 @@ int wmain(int argc, wchar_t** argv) try {
         H.subscribe=[](const CuHost*,CuEventFn,void*){return 0;};
         expect(start(&H)!=0);stop();
         H.subscribe=[](const CuHost*,CuEventFn,void*){return 1;};
-        expect(start(&H)==0);stop();stop();
-        expect(start(&H)==0);
+        expect(start(&H)==0);stop();stop(); // older API without projectDataGet
+        static CuEventFn listener=nullptr;
+        static void* cookie=nullptr;
+        static int lookups=0;
+        H.subscribe=[](const CuHost*,CuEventFn fn,void* user){
+            if(!listener){listener=fn;cookie=user;}
+            return 1;
+        };
+        H.projectDataGet=[](const CuHost*,int place,const char* key,char* buf,int cap){
+            expect(listener && place==CU_PROJECT_LOCAL && key && !buf && !cap);
+            ++lookups;
+            return int(CU_PD_NO_PROJECT);
+        };
+        expect(start(&H)==0 && lookups==1);
         std::cout<<"READY"<<std::endl;
         std::string line;
-        std::getline(std::cin,line);
+        while(std::getline(std::cin,line) && line=="file-change"){
+            listener(cookie,CU_EVENT_PROJECT_FILE_CHANGED);
+            std::cout<<"CHANGED"<<std::endl;
+        }
         stop();
         expect(watchCount==0);
         FreeLibrary(module);

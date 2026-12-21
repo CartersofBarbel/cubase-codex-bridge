@@ -1,5 +1,5 @@
 """Build the public binary bundle. Example from repo root after the standard SDK build:
-python -I -B packaging/package.py cubays-timeline/dist/cubays_bridge-2.4.0.zip release
+python -I -B packaging/package.py cubays-timeline/dist/cubays_bridge-2.4.1.zip release
 """
 import hashlib, shutil, sys, zipfile, json
 from pathlib import Path

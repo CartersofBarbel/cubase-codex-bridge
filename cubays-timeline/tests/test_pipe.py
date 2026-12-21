@@ -90,6 +90,11 @@ try:
             jobs=[pool.submit(invoke,"status") for _ in range(40)]
             results=[j.result(timeout=8) for j in jobs]
             assert all(r.get("ok") for r in results),[r for r in results if not r["ok"]]
+        # Save New Version keeps the same track pointers and project directory.
+        p.stdin.write(b"file-change\n");p.stdin.flush()
+        assert p.stdout.readline().strip()==b"CHANGED"
+        assert invoke("inserts",track=key)["error"]=="track_not_listed_or_stale"
+        assert invoke("tracks")["tracks"][1]["track_id"]!=key
         waiting=b.Bridge()._connect()
         time.sleep(0.08)
         p.stdin.write(b"stop\n");p.stdin.flush()

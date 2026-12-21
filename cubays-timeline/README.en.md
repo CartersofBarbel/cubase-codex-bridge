@@ -1,4 +1,4 @@
-# Cubase Bridge 2.4 · SDK mixer
+# Cubase Bridge 2.4.1 · SDK mixer
 
 **English** · [简体中文](README.md) · [Quick start](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/README.en.md)
 

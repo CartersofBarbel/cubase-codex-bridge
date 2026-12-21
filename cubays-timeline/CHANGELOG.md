@@ -1,5 +1,9 @@
 # Changes
 
+## 2.4.1 - 2026-12-21
+
+- Subscribe to same-project file changes through a local project-data size query. Invalidate track IDs, pending previews and recent activity after Save As or Save New Version. No project settings are written.
+
 ## 2.4.0 - 2026-12-21
 
 ### Added

@@ -232,7 +232,7 @@ static S execute(const CuHost* h,const Request& input,const Points& pts) {
     if (r.op==Status) {
         bool writable=inScope(h,folder,pathLen);
         return output+",\"cubase\":"+quote(h->hostVersion?h->hostVersion:"")+
-            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.4.0\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
+            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.4.1\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
             flag(CU_HOST_HAS_FN(h,trackQcRead))+
             ",\"canvas\":"+flag(bridgePanel::registered())+",\"adapter\":"+quote(adapter::api.reason)+",\"timeline_supported\":"+flag(adapter::api.timeline)+
             ",\"plugin_identity\":"+flag(CU_SVC_HAS_FN(CuPluginsApi,adapter::api.plugins,deviceIdOfInsert))+

@@ -1,4 +1,4 @@
-"""Cubase Bridge 2.4.0 -- Python 3.11+ on Windows, standard library only.
+"""Cubase Bridge 2.4.1 -- Python 3.11+ on Windows, standard library only.
 Run with no arguments for MCP over stdio. All file and pipe lookups are local.
 """
 import argparse
@@ -26,7 +26,7 @@ return_midi=load_sibling("return_midi")
 techniques=['sustain','harmonic','palm_mute','slide_in','slide_out','legato_slide','hammer_pull','slide_guitar']
 guard=_path.parents[3]/"settings"/"cubays_bridge"/"write-target.txt"
 
-VERSION = "2.4.0"
+VERSION = "2.4.1"
 # Read the manifest paired with this copy of the client, never embed a host ID.
 # An unrecognized/missing manifest must not advertise private operations.
 def is_classic():

@@ -12,7 +12,7 @@ $mod='mods\cubays_bridge'
 $dll='runtime\CubaysCore.dll'
 $files=@('client\local_events.py','client\return_midi.py','client\timeline.py','client\cubays_mcp.py','cubays_bridge.dll','README.md','README.en.md','CHANGELOG.md','CHANGELOG.zh-CN.md','mod.json')
 $destinations=@($files | ForEach-Object {Join-Path $mod $_})
-$package=Join-Path $PSScriptRoot 'cubays_bridge-2.4.0.zip'
+$package=Join-Path $PSScriptRoot 'cubays_bridge-2.4.1.zip'
 $zipHash='__MOD_HASH__'
 $legacy="$root\$mod\write-target.txt"
 $policy="$root\settings\cubays_bridge\write-target.txt"
@@ -51,7 +51,7 @@ $m=$null
 $meta="$root\$mod\mod.json"
 if(Test-Path -LiteralPath $meta){
     $m=Get-Content -Raw -LiteralPath $meta -Encoding UTF8 | ConvertFrom-Json
-    if($m.id -ne 'cubays_bridge' -or $m.version -notin @('1.0.0','2.0.0','2.1.0','2.2.0','2.2.1','2.3.0','2.4.0')){throw 'Unexpected bridge version.'}
+    if($m.id -ne 'cubays_bridge' -or $m.version -notin @('1.0.0','2.0.0','2.1.0','2.2.0','2.2.1','2.3.0','2.4.0','2.4.1')){throw 'Unexpected bridge version.'}
 }elseif(@($destinations | Where-Object {Test-Path -LiteralPath "$root\$_"}).Count){
     throw 'Unidentified files already exist in the bridge folder.'
 }
@@ -142,6 +142,6 @@ try{
     }
     throw
 }
-Write-Output 'Installed Cubase Bridge 2.4.0. New installations start read-only.'
+Write-Output 'Installed Cubase Bridge 2.4.1. New installations start read-only.'
 Write-Output "Backup: $backup"
 Write-Output "Restore with: .\Install.ps1 -Restore ""$backup"""

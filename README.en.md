@@ -1,4 +1,4 @@
-# Cubase Codex Bridge 2.4
+# Cubase Codex Bridge 2.4.1
 
 [简体中文](README.md) · **English** · [Tool guide](cubays-timeline/README.en.md)
 
@@ -8,7 +8,7 @@ This independent Windows mod connects Codex to Cubase through the official Cubay
 
 | Installation | Recommendation |
 | --- | --- |
-| Cubase 16.0.10.208 with [Cubays 1.2.x](https://github.com/Cubays/cubays/releases/tag/v1.2.1) | Use the 2.4 SDK package for mixing. Tested with SDK fixtures only. |
+| Cubase 16.0.10.208 with [Cubays 1.2.x](https://github.com/Cubays/cubays/releases/tag/v1.2.1) | Use the 2.4 SDK package for mixing. Mixer API tested on Cubase 16.0.10.208 with Cubays 1.2.1. |
 | Cubase 16.0.5.174 with [Cubays 1.0.0](https://github.com/Cubays/cubays/releases/tag/v1.0.0) | Use the same SDK package. Cubays 1.2.x does not run on this host. |
 | Existing 2.2 installation with the 0.16.3 bridge runtime | Keep [2.2](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.2.0) for automatic W, playback and direct timeline editing. |
 
@@ -28,7 +28,7 @@ Activity keeps the last eight parameter actions in memory and clears on project 
 
 ## Install and connect
 
-Download the 2.4.0 Windows bundle from the [2.4.0 prerelease](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.4.0). You need Windows x64, Python 3.11+ and Codex CLI. Close Cubase, extract the bundle, open PowerShell there and run the commands below. Keep your backup path. If updating an existing registration, skip the last three lines.
+Use the 2.4.1 Windows bundle in this local build. You need Windows x64, Python 3.11+ and Codex CLI. Close Cubase, extract the bundle, open PowerShell there and run the commands below. Keep your backup path. If updating an existing registration, skip the last three lines.
 
 ```powershell
 .\Install.ps1 -CheckOnly
@@ -38,7 +38,7 @@ $client = "$env:APPDATA\Cubays\mods\cubays_bridge\client\cubays_mcp.py"
 codex mcp add cubays -- $python -I -B -u $client
 ```
 
-Cubays 1.x can also install the inner `cubays_bridge-2.4.0.zip` in Settings → Mods. A direct upgrade from 2.2 needs the copy policy set again. The script migrates it if absent. Restart Cubase and your MCP session and check `cubase_status`.
+Cubays 1.x can also install the inner `cubays_bridge-2.4.1.zip` in Settings → Mods. A direct upgrade from 2.2 needs the copy policy set again. The script migrates it if absent. Restart Cubase and your MCP session and check `cubase_status`.
 
 ## Enable editing for one project copy
 

@@ -1,4 +1,4 @@
-# Cubase Bridge 2.4 · SDK 混音版
+# Cubase Bridge 2.4.1 · SDK 混音版
 
 **简体中文** · [English](README.en.md) · [快速入门](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/README.md)
 

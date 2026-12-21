@@ -1,4 +1,4 @@
-# Cubase Codex Bridge 2.4
+# Cubase Codex Bridge 2.4.1
 
 **简体中文** · [English](README.en.md) · [工具手册](cubays-timeline/README.md)
 
@@ -8,7 +8,7 @@
 
 | 现有环境 | 建议 |
 | --- | --- |
-| Cubase 16.0.10.208 + [Cubays 1.2.x](https://github.com/Cubays/cubays/releases/tag/v1.2.1) | 使用 2.4 标准版辅助混音。这组版本已做模拟测试，待实机验证。 |
+| Cubase 16.0.10.208 + [Cubays 1.2.x](https://github.com/Cubays/cubays/releases/tag/v1.2.1) | 使用 2.4 标准版辅助混音。已在 16.0.10.208 和 Cubays 1.2.1 上实测混音接口。 |
 | Cubase 16.0.5.174 + [Cubays 1.0.0](https://github.com/Cubays/cubays/releases/tag/v1.0.0) | 可以使用同一份标准包。[官方说明](https://github.com/Cubays/cubays/releases/tag/v1.2.0)列出的 1.2.x 不支持这版宿主。 |
 | 已装 2.2 和配套的 0.16.3 桥接运行库 | 如果要自动开 W、控制播放、直接编辑时间线，保留 [2.2](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.2.0)。 |
 
@@ -28,7 +28,7 @@
 
 ## 安装
 
-准备 Windows x64、Python 3.11 以上版本和 Codex CLI。从 [2.4.0 预发布页](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.4.0) 下载 Windows x64 完整包后，退出 Cubase，解压并在该目录打开 PowerShell。请保留备份路径。已经注册过 cubays 的用户跳过最后三行。
+准备 Windows x64、Python 3.11 以上版本和 Codex CLI。退出 Cubase，解压 2.4.1 Windows x64 完整包，在该目录打开 PowerShell。请保留备份路径。已经注册过 cubays 的用户跳过最后三行。
 
 ```powershell
 .\Install.ps1 -CheckOnly
@@ -38,7 +38,7 @@ $client = "$env:APPDATA\Cubays\mods\cubays_bridge\client\cubays_mcp.py"
 codex mcp add cubays -- $python -I -B -u $client
 ```
 
-Cubays 1.x 也可在「设置 → Mods」安装内层 `cubays_bridge-2.4.0.zip`。通过这个页面从 2.2 升级要重新指定副本。脚本升级会在没有新配置时迁移旧授权。重启 Cubase 和 Codex 会话后先查 `cubase_status`。
+Cubays 1.x 也可在「设置 → Mods」安装内层 `cubays_bridge-2.4.1.zip`。通过这个页面从 2.2 升级要重新指定副本。脚本升级会在没有新配置时迁移旧授权。重启 Cubase 和 Codex 会话后先查 `cubase_status`。
 
 ## 允许修改一个工程副本
 

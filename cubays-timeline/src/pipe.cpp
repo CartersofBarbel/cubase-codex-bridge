@@ -181,6 +181,14 @@ bool start(const CuHost* h) {
     }catch(...){return false;}
     return worker!=nullptr;
 }
-bool subscribe(){return host->subscribe(host,onEvent,nullptr)>0;}
+bool subscribe(){
+    if(host->subscribe(host,onEvent,nullptr)<=0)return false;
+    // Cubays delivers PROJECT_FILE_CHANGED only to project-data clients.
+    // A size-only local lookup opts in even if the key or project is absent.
+    // No state is saved. The directory and target checks still run on every edit.
+    if(CU_HOST_HAS_FN(host,projectDataGet))
+        host->projectDataGet(host,CU_PROJECT_LOCAL,"bridge.fileEvents",nullptr,0);
+    return true;
+}
 void stop() noexcept {cleanup();host=nullptr;}
 }
