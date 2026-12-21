@@ -1,8 +1,18 @@
-# Cubase Bridge 2.3 · SDK mixer
+# Cubase Bridge 2.4 · SDK mixer
 
-**English** · [简体中文](README.md) · [Quick start](../README.en.md)
+**English** · [简体中文](README.md) · [Quick start](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/README.en.md)
 
 Independent community mod. Start with `cubase_status`. The SDK build reports `adapter=sdk_only`, `native_commands=false` and `timeline_supported=false`. The 21 MCP tools include availability checks. A designated copy is required for edits. Unavailable native timeline operations are omitted from the MCP list. Keep 2.2 on its original runtime if you need automatic transport or direct event edits.
+
+## Review in Cubase
+
+Open **Cubays → Codex Bridge** in the Lower Zone. Select a mixer channel, then an occupied insert. Bars show normalized values. The readouts use the plug-in's display units. The bars are read-only.
+
+1. Ask Codex to preview a parameter edit or live curve. After target checks the panel opens Preview. Tickets last 120 seconds. Use the arrows to browse pending changes.
+2. Select the target track. For a single edit turn W off, press Apply, then Confirm within five seconds. Discard invalidates that ticket. You can also confirm in Codex. Each ticket works once across both surfaces.
+3. The plot shows elapsed gesture time and normalized values. A panel gesture requires W to be armed and leaves transport alone. Stop edit ends the gesture. Check or undo existing changes in Cubase.
+
+Activity keeps the last eight parameter actions in memory and clears on project change. Local MIDI file actions and Cubase history are separate. The header shows local readiness or recent requests. Click the permission badge to refresh the check.
 
 ## Plug-in parameters and Quick Controls
 

@@ -11,6 +11,9 @@ def read(folder,file):
 manifest=read(root,'mod.json')
 assert manifest['cubase']==[] and manifest['minCubays']=='0.16.3'
 assert manifest['repo']=='CartersofBarbel/cubase-codex-bridge'
+assert manifest['version'] in (root/'client/cubays_mcp.py').read_text('utf8')
+assert manifest['version'] in (root/'src/model.cpp').read_text('utf8')
+assert manifest['version'] in (root.parent/'packaging/Install.ps1').read_text('utf8')
 classic=root/'classic'
 for folder in [root,classic]:
     mod=read(folder,'mod.json')

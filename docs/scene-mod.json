@@ -1,0 +1,7 @@
+{
+  "id": "bridge_scene",
+  "name": "Bridge scene",
+  "version": "0.1.0",
+  "dll": "bridge-scene.dll",
+  "cubase": []
+}

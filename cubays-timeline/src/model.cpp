@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include "model.h"
+#include "panel.h"
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -134,7 +135,7 @@ void parametersChanged() noexcept {
     if(running && live.plan.instance && mapping(live.h,live.plan.instance)!=live.plan.identity)
         finishCurve("stopped_mapping_change");
 }
-void projectChanged() noexcept {stopAutomation(); ids.clear(); edits.clear();
+void projectChanged() noexcept {stopAutomation(); ids.clear(); edits.clear(); journal={};
 #ifdef BRIDGE_CLASSIC
     directIds.clear();
 #endif
@@ -155,7 +156,7 @@ bool valid(const Request& r) noexcept {
         case Parameters: return r.track && r.slot>=1 && r.slot<=256 && r.limit>=1 && r.limit<=32;
         case PlanParam: return r.track && r.slot>=1 && r.slot<=256 && r.limit<=1000000000u;
         case PlanQuick: return r.track && r.slot>=1 && r.slot<=8 && !r.offset && r.limit<=1000000000u;
-        case Apply: case ApplyCurve: case ApplyManagedCurve: case ApplyTimeline:case TestTimeline:return r.track && !r.slot && !r.limit && !r.offset;
+        case PublishPreview: case Apply: case ApplyCurve: case ApplyManagedCurve: case ApplyTimeline:case TestTimeline:return r.track && !r.slot && !r.limit && !r.offset;
         case TimelineTracks:return !r.track && !r.slot && r.limit>=1&&r.limit<=128;
         case TimelineDetail:return r.track && !r.slot && !r.limit;
         case PlanTimeline:return r.track && r.slot>=1&&r.slot<=7&&r.limit>=1&&r.limit<=(r.slot==7?512u:32u);
@@ -167,8 +168,18 @@ bool valid(const Request& r) noexcept {
         default:return false;
     }
 }
-S query(const CuHost* h,const Request& input,const Points& pts) {
+static S execute(const CuHost* h,const Request& input,const Points& pts) {
     if(!valid(input))return fail("invalid_request");
+    // Only show a preview after the MCP client checked the expected plug-in.
+    if(input.op==PublishPreview){
+        auto it=edits.find(input.track);
+        if(it==edits.end() || !it->second.serial || it->second.expires<=GetTickCount64())return fail("invalid_or_spent_ticket");
+        if(!it->second.published){
+            it->second.published=true;
+            record(Activity::Preview,it->second);
+        }
+        return R"({"ok":true})";
+    }
     if(input.op==CurveState || input.op==CurveCancel) {
         if(input.op==CurveCancel)stopAutomation();
         return curveState(h);
@@ -221,9 +232,9 @@ S query(const CuHost* h,const Request& input,const Points& pts) {
     if (r.op==Status) {
         bool writable=inScope(h,folder,pathLen);
         return output+",\"cubase\":"+quote(h->hostVersion?h->hostVersion:"")+
-            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.3.0\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
+            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.4.0\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
             flag(CU_HOST_HAS_FN(h,trackQcRead))+
-            ",\"adapter\":"+quote(adapter::api.reason)+",\"timeline_supported\":"+flag(adapter::api.timeline)+
+            ",\"canvas\":"+flag(bridgePanel::registered())+",\"adapter\":"+quote(adapter::api.reason)+",\"timeline_supported\":"+flag(adapter::api.timeline)+
             ",\"plugin_identity\":"+flag(CU_SVC_HAS_FN(CuPluginsApi,adapter::api.plugins,deviceIdOfInsert))+
             ",\"native_commands\":"+flag(adapter::api.ready)+",\"transport_known\":"+flag(transport().valid)+"}";
     }
@@ -258,8 +269,11 @@ S query(const CuHost* h,const Request& input,const Points& pts) {
         if(h->trackWatch(t,1)<=0) return fail("watch_unavailable");
         watch.held=true;
     }
-    if(editing) return edit(h,t,r,plan,output);
-    if(curve)return prepareCurve(h,t,r,plan,pts,watch,output,managed);
+    if(editing || curve) {
+        S result=editing?edit(h,t,r,plan,output):prepareCurve(h,t,r,plan,pts,watch,output,managed);
+        if(plan && !result.starts_with("{\"ok\":true"))record(Activity::Refused,*plan);
+        return result;
+    }
     if(r.op==QuickControls) {
         if(!CU_HOST_HAS_FN(h,trackQcRead))return fail("quick_controls_unavailable");
         CuTrackQcSlot q[CU_QC_SLOTS]={}; q[0].structSize=sizeof(q[0]); int flags=0;
@@ -318,4 +332,5 @@ S query(const CuHost* h,const Request& input,const Points& pts) {
     return output+",\"parameter_generation\":"+num(identity.generation)+",\"parameter_count\":"+num(total)+",\"parameters\":["+rows+"],\"next_offset\":"+
         (end<total?num(end):"null")+"}";
 }
+#include "panel_api.inc"
 } // namespace cbread

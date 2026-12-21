@@ -1,5 +1,5 @@
 """Build the public binary bundle. Example from repo root after the standard SDK build:
-python -I -B packaging/package.py cubays-timeline/dist/cubays_bridge-2.3.0.zip release
+python -I -B packaging/package.py cubays-timeline/dist/cubays_bridge-2.4.0.zip release
 """
 import hashlib, shutil, sys, zipfile, json
 from pathlib import Path
@@ -13,13 +13,14 @@ def dll(data):
     for _ in data.split(b'RSDS')[1:]:
         path=_[20:].split(b'\0')[0]
         if b'.pdb' in path and (b'\\' in path or b'/' in path):raise ValueError('Use /PDBALTPATH to remove private paths')
-mods=['cubays_bridge.dll','CHANGELOG.md','CHANGELOG.zh-CN.md','mod.json','README.md','client/cubays_mcp.py','client/local_events.py','client/timeline.py','client/return_midi.py']
+mods=['cubays_bridge.dll','CHANGELOG.md','CHANGELOG.zh-CN.md','mod.json','README.md','README.en.md','client/cubays_mcp.py','client/local_events.py','client/timeline.py','client/return_midi.py']
 with zipfile.ZipFile(mod) as z:
     files=[n for n in z.namelist() if not n.endswith('/')]
     if sorted(files)!=sorted('cubays_bridge/'+n for n in mods) or z.testzip():raise ValueError('Unexpected mod payload')
     binary=z.read('cubays_bridge/cubays_bridge.dll')
     dll(binary)
     forbidden=(b'gCommandManager',b'BridgeTimelineFactory_v1',b'LocalTimelineCoreService_v1',b'cubays.internals',b'cubays_bridge.Transport')
+    if b'cubays_bridge.monitor' not in binary or b'10:24:38' in binary:raise ValueError('Missing panel or demo fixture included')
     if any(k in binary for k in forbidden):raise ValueError('Native adapter detected in SDK-only package')
     for name in mods[1:]:
         if z.read('cubays_bridge/'+name)!=(repo/'cubays-timeline'/name).read_bytes():raise ValueError('Rebuild the mod first: '+name)
@@ -33,7 +34,7 @@ def checksum(path):
 published=dest/mod.name
 if mod.resolve()!=published.resolve():shutil.copyfile(mod,published)
 manifest={mod.name+'.sha256':checksum(published),
- 'cubays_bridge-2.3.0.zip':mod,
+ mod.name:mod,
  'README.md':repo/'README.md',
  'README.en.md':repo/'README.en.md',
  'Set-WriteTarget.ps1':repo/'packaging/Set-WriteTarget.ps1',
@@ -45,7 +46,7 @@ manifest={mod.name+'.sha256':checksum(published),
  'cubays-timeline/Apache-2.0.txt':repo/'cubays-timeline/Apache-2.0.txt',
  'cubays-timeline/cubays-sdk/sdk/LICENSE':repo/'cubays-timeline/cubays-sdk/sdk/LICENSE',
 }
-package=dest/'Cubase-Bridge-2.3.0-Windows-x64.zip'
+package=dest/f"Cubase-Bridge-{meta['version']}-Windows-x64.zip"
 with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED) as z:
     z.writestr('Install.ps1',install.replace('\n','\r\n'))
     for name,file in manifest.items():z.write(file,name)

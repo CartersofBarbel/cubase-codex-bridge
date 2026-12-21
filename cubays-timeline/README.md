@@ -1,8 +1,18 @@
-# Cubase Bridge 2.3 · SDK 混音版
+# Cubase Bridge 2.4 · SDK 混音版
 
-**简体中文** · [English](README.en.md) · [快速入门](../README.md)
+**简体中文** · [English](README.en.md) · [快速入门](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/README.md)
 
 社区独立开发。先检查 `cubase_status`，标准版显示 `adapter=sdk_only`、`native_commands=false` 和 `timeline_supported=false`。21 个 MCP 工具中包含能力查询。编辑仅对指定副本开放。工具列表不会显示不可用的原生时间线操作。如果需要自动走带或直接写事件，请保留 2.2 和配套核心。
+
+## 在 Cubase 中查看与确认
+
+在工程下区打开 **Cubays → Codex Bridge**。左侧跟随选中的混音通道，点插槽查看插件参数。横条显示归一化值，右侧数字采用插件显示的单位。横条只供查看。
+
+1. 在 Codex 中要求预览参数调整或实时曲线。通过目标检查后，面板切到「写入预览」。预览有效期 120 秒。用左右箭头切换待处理的预览。
+2. 选中对应的轨道。单次调整先关 W，点「应用」，再于 5 秒内点「确认写入」。点「丢弃」会让预览立即失效。也可以只在 Codex 中确认，每条预览只能提交一次。
+3. 曲线横轴是手势开始后的时间，纵轴是归一化值。面板发送手势需要目标 W 已开，面板不会自动播放。点「停止手势」可结束桥接手势，已写入的部分仍需在 Cubase 核查或撤销。
+
+「最近操作」在内存中保留最近 8 条参数记录，换工程会清空。本机 MIDI 文件操作和宿主历史不在其中。标题栏显示本机服务状态和近期请求。点权限标记可刷新检查。
 
 ## 调整插件参数
 

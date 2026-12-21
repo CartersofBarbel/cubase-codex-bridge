@@ -1,0 +1,154 @@
+{
+  "cubaseDir": "C:/Program Files/Steinberg/Cubase 16",
+  "mod": "../build/dist/cubays_bridge",
+  "language": "zh",
+  "zone": "lower",
+  "canvas": {
+    "w": 1080,
+    "h": 340,
+    "scale": 1
+  },
+  "track": {
+    "name": "Electric Piano",
+    "slots": 16,
+    "inserts": [
+      {
+        "slot": 0,
+        "name": "Studio EQ",
+        "active": true,
+        "params": [
+          {
+            "id": 0,
+            "title": "Low Cut",
+            "shortTitle": "Low Cut",
+            "flags": 1,
+            "value": 0.18,
+            "display": "86 Hz"
+          },
+          {
+            "id": 1,
+            "title": "Low Shelf",
+            "shortTitle": "Low Shelf",
+            "flags": 1,
+            "value": 0.42,
+            "display": "\u22121.8 dB"
+          },
+          {
+            "id": 2,
+            "title": "Mid Frequency",
+            "shortTitle": "Mid Frequency",
+            "flags": 1,
+            "value": 0.61,
+            "display": "1.65 kHz"
+          },
+          {
+            "id": 3,
+            "title": "Mid Gain",
+            "shortTitle": "Mid Gain",
+            "flags": 1,
+            "value": 0.37,
+            "display": "\u22123.1 dB"
+          },
+          {
+            "id": 4,
+            "title": "High Shelf",
+            "shortTitle": "High Shelf",
+            "flags": 1,
+            "value": 0.74,
+            "display": "+4.6 dB"
+          },
+          {
+            "id": 5,
+            "title": "High Cut",
+            "shortTitle": "High Cut",
+            "flags": 1,
+            "value": 0.95,
+            "display": "18.5 kHz"
+          },
+          {
+            "id": 6,
+            "title": "Output",
+            "shortTitle": "Output",
+            "flags": 1,
+            "value": 0.53,
+            "display": "+0.7 dB"
+          }
+        ]
+      },
+      {
+        "slot": 2,
+        "name": "Opto Compressor",
+        "active": true,
+        "params": [
+          {
+            "id": 0,
+            "title": "Drive",
+            "shortTitle": "Drive",
+            "flags": 1,
+            "value": 0.43,
+            "display": "43%"
+          },
+          {
+            "id": 1,
+            "title": "Mix",
+            "shortTitle": "Mix",
+            "flags": 1,
+            "value": 0.82,
+            "display": "82%"
+          }
+        ]
+      },
+      {
+        "slot": 3,
+        "name": "Stereo Delay",
+        "active": true,
+        "params": [
+          {
+            "id": 0,
+            "title": "Time",
+            "shortTitle": "Time",
+            "flags": 1,
+            "value": 0.29,
+            "display": "1/8"
+          },
+          {
+            "id": 1,
+            "title": "Feedback",
+            "shortTitle": "Feedback",
+            "flags": 1,
+            "value": 0.31,
+            "display": "31%"
+          },
+          {
+            "id": 2,
+            "title": "Mix",
+            "shortTitle": "Mix",
+            "flags": 1,
+            "value": 0.2,
+            "display": "20%"
+          }
+        ]
+      },
+      {
+        "slot": 5,
+        "name": "Room Reverb",
+        "active": true,
+        "params": [
+          {
+            "id": 0,
+            "title": "Mix",
+            "shortTitle": "Mix",
+            "flags": 1,
+            "value": 0.38,
+            "display": "38%"
+          }
+        ]
+      }
+    ]
+  },
+  "script": [
+    {
+      "shot": "panel"
+    }
+  ]
+}

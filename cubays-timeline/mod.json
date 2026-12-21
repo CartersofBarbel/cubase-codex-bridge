@@ -2,12 +2,12 @@
   "id": "cubays_bridge",
   "name": "Cubase Codex Bridge",
   "author": "CartersofBarbel",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "dll": "cubays_bridge.dll",
   "cubase": [],
   "description": {
-    "zh": "独立开发的本机 MCP 混音桥接。支持轨道、插入参数、快捷控制与本机 MIDI 文件，指定副本后可编辑。",
-    "en": "Independent local MCP mixer bridge for tracks, inserts, Quick Controls and local MIDI files. Edits require a designated copy."
+    "zh": "在下区查看插入参数、预览曲线和确认副本写入。独立的本机 MCP 桥接。",
+    "en": "Local MCP bridge with a Lower Zone panel for insert parameters, curve previews and confirmed copy edits."
   },
   "repo": "CartersofBarbel/cubase-codex-bridge",
   "minCubays": "0.16.3",

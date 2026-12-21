@@ -33,6 +33,16 @@ try:
         assert invoke("status")["adapter"]=="sdk_only" and not invoke("status")["native_commands"]
         assert not invoke("status")["timeline_supported"]
         assert invoke("status")["plugin_identity"]
+        assert invoke("status")["canvas"] is False  # truncated test host, IPC still usable
+        edit=dict(track="t0000000000000001",slot=1,index=0,param_id=1,expected_plugin="EQ",normalized=.5)
+        for plugin,visible in [("EQ",True),("Wrong",False)]:
+            staged={"ok":True,"source":plugin,"ticket":"e000000000000000a"}
+            with patch.object(b.Bridge,"request",return_value=staged) as calls:
+                reply=b.invoke("cubase_preview_parameter",dict(edit))
+                assert bool(reply.get("ok"))==visible
+                assert calls.call_count==(2 if visible else 1)
+                if visible:assert calls.call_args.args==(b.PUBLISH_PREVIEW,10)
+                else:assert reply["error"]=="plugin_mismatch"
         assert next(t for t in offered if t["name"]=="cubase_apply_edit")["annotations"]["readOnlyHint"] is False
         assert b.invoke("cubase_timeline_status",{})["error"]=="copy_only"
         assert b.invoke("cubase_timeline_tracks",{})["error"]=="copy_only"

@@ -66,6 +66,7 @@ void finishCurve(const char* reason) noexcept {
     }
     if(live.watched)h->trackWatch(live.track,0);
     live.watched=false; live.state=reason;
+    record(std::strcmp(reason,"gesture_completed")==0?Activity::Finished:Activity::Stopped,live.plan);
 }
 bool sendValue(double level){
     if(live.quick){
@@ -181,6 +182,7 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
     if(plan->identity!=p.identity||plan->instance!=p.instance||p.parameter!=plan->parameter||p.source!=plan->source||p.label!=plan->label||p.trackName!=plan->trackName)return fail("stale_preview");
     if(CU_HOST_HAS_FN(h,undoInProgress)&&h->undoInProgress())return fail("undo_busy");
     if(running)return fail("automation_in_progress");
+    p.serial=plan->serial;
     live=LiveCurve{}; live.h=h;live.plan=p;live.track=t;live.quick=qc;
     auto s=transport();
     if(managed){
@@ -217,6 +219,7 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
     }
     if(mapping(h,p.instance)!=p.identity){finishCurve("stopped_mapping_change");return fail("stale_preview");}
     if(!live.startSent && !beginGesture()){finishCurve("stopped_control_error");return fail("control_error");}
+    record(Activity::Started,p);
     if(clockSignal)SetEvent(clockSignal);
     return out+",\"auto_play_write\":"+flag(managed)+",\"start_sent\":"+flag(live.startSent)+
         ",\"gesture_started\":"+flag(live.begun)+",\"state\":"+quote(live.state)+",\"timeline_verified\":false}";

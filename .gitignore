@@ -26,3 +26,11 @@ __pycache__/
 .env
 .env.*
 write-target.txt
+
+/build-*/
+/dist-*/
+/docs/*.local.json
+*.dmp
+*.dawproject
+*.vstpreset
+write-target.txt.*

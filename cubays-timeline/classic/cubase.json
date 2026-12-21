@@ -160,7 +160,10 @@
       "builds": [
         "16.0.5.174"
       ],
-      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query"
+      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query",
+      "categories": [
+        "midi_insert"
+      ]
     },
     "IProjectObject2.vslot.end": {
       "slot": 24,
@@ -174,7 +177,10 @@
       "builds": [
         "16.0.5.174"
       ],
-      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query"
+      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query",
+      "categories": [
+        "midi_insert"
+      ]
     },
     "IProjectObject2.vslot.iterator": {
       "slot": 28,
@@ -258,21 +264,30 @@
       "builds": [
         "16.0.5.174"
       ],
-      "note": "create: IClassStore interface obtained by parent or class query"
+      "note": "create: IClassStore interface obtained by parent or class query",
+      "categories": [
+        "midi_insert"
+      ]
     },
     "IProjectEdit.vslot.commit": {
       "slot": 4,
       "builds": [
         "16.0.5.174"
       ],
-      "note": "Transaction: IProjectEdit interface obtained by parent or class query"
+      "note": "Transaction: IProjectEdit interface obtained by parent or class query",
+      "categories": [
+        "midi_insert"
+      ]
     },
     "IProjectEdit.vslot.insert": {
       "slot": 5,
       "builds": [
         "16.0.5.174"
       ],
-      "note": "Transaction: IProjectEdit interface obtained by parent or class query"
+      "note": "Transaction: IProjectEdit interface obtained by parent or class query",
+      "categories": [
+        "midi_insert"
+      ]
     },
     "IProjectEdit.vslot.remove": {
       "slot": 6,
@@ -307,7 +322,10 @@
       "builds": [
         "16.0.5.174"
       ],
-      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query"
+      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query",
+      "categories": [
+        "midi_insert"
+      ]
     },
     "IMidiEvent.vslot.key": {
       "slot": 6,
@@ -321,7 +339,10 @@
       "builds": [
         "16.0.5.174"
       ],
-      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query"
+      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query",
+      "categories": [
+        "midi_insert"
+      ]
     },
     "IMidiEvent.vslot.value": {
       "slot": 8,
@@ -335,7 +356,10 @@
       "builds": [
         "16.0.5.174"
       ],
-      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query"
+      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query",
+      "categories": [
+        "midi_insert"
+      ]
     }
   },
   "classes": {
@@ -373,7 +397,10 @@
       "builds": [
         "16.0.5.174"
       ],
-      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal",
+      "categories": [
+        "midi_insert"
+      ]
     },
     "MDeviceTrackEvent": {
       "builds": [

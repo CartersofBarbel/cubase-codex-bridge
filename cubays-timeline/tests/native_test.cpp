@@ -1,5 +1,6 @@
 #include <windows.h>
 #include "../src/model.h"
+#include "../src/panel.h"
 #include "../src/cubase/touchpoints.h"
 #include "../src/score_time.h"
 #include <iostream>
@@ -266,6 +267,83 @@ int wmain(int argc, wchar_t** argv) try {
     adapter::api={};H.service=nullptr;
     testTransport=nullptr;armed=true;
     apply(ticket(preview()));projectChanged();expect(!isRunning() && began==ended && watchCount==0);
+    // The same ticket can be consumed by either surface, never by both.
+    armed=false;reading=false;
+    auto panelKey=id(request(Tracks,0,0,1,1));
+    auto single=[&](){return ticket(query(&H,{magic,PlanParam,panelKey,3,0,420000000,200}),"\"ticket\":\"e");};
+    auto publish=[&](uint64_t x){return request(PublishPreview,x).find("\"ok\":true")!=s.npos;};
+    expect(snapshot(&H,0).count==0 && permission(&H));
+    uint64_t hidden=single();
+    expect(snapshot(&H,0).pending==0 && !decide(&H,hidden,Decision::Commit));
+    expect(publish(hidden) && publish(hidden));
+    auto card=snapshot(&H,0);
+    expect(card.ticket==hidden && !card.selected && !card.curve && card.count==1 && card.to==.42);
+    expect(!decide(&H,hidden,Decision::Commit));
+    H.activeTrack=[](){return tracks+1;};
+    H.insertCount=[](CuTrack){return 8;};
+    auto next=single();
+    expect(publish(next) && snapshot(&H,1).ticket==hidden);
+    expect(decide(&H,next,Decision::Discard));
+    expect(request(Apply,next).find("spent_ticket")!=s.npos);
+    expect(decide(&H,hidden,Decision::Commit) && value==.42);
+    expect(!decide(&H,hidden,Decision::Commit) && snapshot(&H,0).pending==0);
+    auto stalePanel=single();expect(publish(stalePanel));
+    value=.26;
+    expect(!decide(&H,stalePanel,Decision::Commit) && value==.26);
+    expect(snapshot(&H,0).recent[0].action==Activity::Refused);
+    auto curvePanel=ticket(query(&H,{magic,PlanCurve,panelKey,3,0,3,200},pts));
+    expect(publish(curvePanel));
+    auto g=snapshot(&H,0);
+    expect(g.selected && g.size==3 && g.points[2].ms==105 && g.remaining>0);
+    armed=true;
+    expect(decide(&H,curvePanel,Decision::Commit) && snapshot(&H,0).running);
+    stopAutomation();
+    expect(!isRunning() && began==ended && watchCount==0 && snapshot(&H,0).recent[0].action==Activity::Stopped);
+    armed=false;
+    // Exercise the registered callbacks, including click/release revalidation.
+    static CuCanvasClass ui{};
+    static int activeWindow=1;
+    H.zoneTabRegister=[](const CuHost*,const CuZoneTabDesc* d){
+        if(!d || !d->canvas || strcmp(d->id,"cubays_bridge.monitor"))return -1;
+        ui=*d->canvas;return 0;
+    };
+    H.subscribe=[](const CuHost*,CuEventFn,void*){return 1;};
+    H.canvasBounds=[](CuCanvas){return CuRect{0,0,1080,340};};
+    H.canvasInActiveProject=[](CuCanvas){return activeWindow;};
+    H.canvasInvalidate=[](CuCanvas){};
+    H.styleColor=[](CuColorRole)->CuColor{return 0xff202020;};
+    H.drawFillRect=[](CuCanvas,CuRect,CuColor,float){};
+    H.drawCircle=[](CuCanvas,CuPoint,float,CuColor,int,float){};
+    H.drawLine=[](CuCanvas,CuPoint,CuPoint,CuColor,float){};
+    H.drawText=[](CuCanvas,CuRect,const char*,CuFontRole,CuColor,CuAlign){};
+    H.pushClip=[](CuCanvas,CuRect){};H.popClip=[](CuCanvas){};
+    expect(bridgePanel::start(&H) && bridgePanel::registered());
+    auto paint=[](){ui.paint(nullptr,nullptr);};
+    auto click=[](float x,float y){
+        CuMouseEvent e{};e.pos={x,y};e.buttons=CU_BUTTON_LEFT;e.kind=CU_MOUSE_DOWN;
+        ui.mouse(nullptr,nullptr,&e);e.kind=CU_MOUSE_UP;ui.mouse(nullptr,nullptr,&e);
+    };
+    const auto originalWrites=writes;
+    auto shown=single();expect(publish(shown));paint();
+    click(755,297);paint();expect(writes==originalWrites);
+    activeWindow=0;click(755,297);expect(writes==originalWrites);
+    activeWindow=1;paint();click(755,297);paint();
+    auto swapped=single();expect(publish(swapped));paint();click(755,297);
+    expect(writes==originalWrites);
+    paint();click(755,297);
+    expect(writes==originalWrites+1 && value==.42);
+    expect(!decide(&H,swapped,Decision::Commit) && decide(&H,shown,Decision::Discard));
+    armed=true;
+    auto manual=ticket(query(&H,{magic,PlanCurve,panelKey,3,0,3,200},pts));
+    expect(publish(manual));paint();click(755,297);paint();click(755,297);
+    expect(isRunning());paint();click(1030,22);
+    expect(!isRunning() && began==ended && watchCount==0);
+    armed=false;
+    ui.destroyed(nullptr,nullptr);
+    bridgePanel::stop();bridgePanel::stop();paint();expect(!bridgePanel::registered());
+    auto previous=single();expect(publish(previous));
+    projectChanged();
+    expect(!decide(&H,previous,Decision::Commit) && !snapshot(&H,0).count);
     std::ofstream(root/"another.cpr").close();
     expect(request(Status).find("\"read_only\":true")!=s.npos);
     fs::remove(root/"another.cpr");fs::remove(target);fs::remove(mod/"write-target.txt");

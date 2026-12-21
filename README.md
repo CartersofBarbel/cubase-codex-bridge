@@ -1,4 +1,4 @@
-# Cubase Codex Bridge 2.3
+# Cubase Codex Bridge 2.4
 
 **简体中文** · [English](README.en.md) · [工具手册](cubays-timeline/README.md)
 
@@ -8,15 +8,27 @@
 
 | 现有环境 | 建议 |
 | --- | --- |
-| Cubase 16.0.10.208 + [Cubays 1.2.x](https://github.com/Cubays/cubays/releases/tag/v1.2.1) | 使用 2.3 标准版辅助混音。这组版本已做模拟测试，待实机验证。 |
+| Cubase 16.0.10.208 + [Cubays 1.2.x](https://github.com/Cubays/cubays/releases/tag/v1.2.1) | 使用 2.4 标准版辅助混音。这组版本已做模拟测试，待实机验证。 |
 | Cubase 16.0.5.174 + [Cubays 1.0.0](https://github.com/Cubays/cubays/releases/tag/v1.0.0) | 可以使用同一份标准包。[官方说明](https://github.com/Cubays/cubays/releases/tag/v1.2.0)列出的 1.2.x 不支持这版宿主。 |
 | 已装 2.2 和配套的 0.16.3 桥接运行库 | 如果要自动开 W、控制播放、直接编辑时间线，保留 [2.2](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.2.0)。 |
 
-2.3 标准版可以查看轨道、调整插入插件参数和快捷控制器，也能编辑本机 MIDI 文件副本及 Ample 技法。它只用 SDK，关闭了直接编辑工程时间线、执行宿主命令和自动走带。安装会保留 Cubays 核心。
+2.4 标准版可以查看轨道、调整插入插件参数和快捷控制器，也能编辑本机 MIDI 文件副本及 Ample 技法。它只用 SDK，关闭了直接编辑工程时间线、执行宿主命令和自动走带。安装会保留 Cubays 核心。
+
+## 在 Cubase 中查看与确认
+
+在工程下区打开 **Cubays → Codex Bridge**。左侧跟随选中的混音通道，点插槽查看插件参数。横条显示归一化值，右侧数字采用插件显示的单位。横条只供查看。
+
+1. 在 Codex 中要求预览参数调整或实时曲线。通过目标检查后，面板切到「写入预览」。预览有效期 120 秒。用左右箭头切换待处理的预览。
+2. 选中对应的轨道。单次调整先关 W，点「应用」，再于 5 秒内点「确认写入」。点「丢弃」会让预览立即失效。也可以只在 Codex 中确认，每条预览只能提交一次。
+3. 曲线横轴是手势开始后的时间，纵轴是归一化值。面板发送手势需要目标 W 已开，面板不会自动播放。点「停止手势」可结束桥接手势，已写入的部分仍需在 Cubase 核查或撤销。
+
+「最近操作」在内存中保留最近 8 条参数记录，换工程会清空。本机 MIDI 文件操作和宿主历史不在其中。标题栏显示本机服务状态和近期请求。点权限标记可刷新检查。
+
+![离线示例，使用虚构数据](https://raw.githubusercontent.com/CartersofBarbel/cubase-codex-bridge/v2.4.0/docs/panel-zh.png)
 
 ## 安装
 
-准备 Windows x64、Python 3.11 以上版本和 Codex CLI。取得 2.3.0 完整包后，退出 Cubase，解压并在该目录打开 PowerShell。版本发布后可在 [Releases](https://github.com/CartersofBarbel/cubase-codex-bridge/releases) 查找。请保留备份路径。已经注册过 cubays 的用户跳过最后三行。
+准备 Windows x64、Python 3.11 以上版本和 Codex CLI。从 [2.4.0 预发布页](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.4.0) 下载 Windows x64 完整包后，退出 Cubase，解压并在该目录打开 PowerShell。请保留备份路径。已经注册过 cubays 的用户跳过最后三行。
 
 ```powershell
 .\Install.ps1 -CheckOnly
@@ -26,7 +38,7 @@ $client = "$env:APPDATA\Cubays\mods\cubays_bridge\client\cubays_mcp.py"
 codex mcp add cubays -- $python -I -B -u $client
 ```
 
-Cubays 1.x 也可在「设置 → Mods」安装内层 `cubays_bridge-2.3.0.zip`。通过这个页面从 2.2 升级要重新指定副本。脚本升级会在没有新配置时迁移旧授权。重启 Cubase 和 Codex 会话后先查 `cubase_status`。
+Cubays 1.x 也可在「设置 → Mods」安装内层 `cubays_bridge-2.4.0.zip`。通过这个页面从 2.2 升级要重新指定副本。脚本升级会在没有新配置时迁移旧授权。重启 Cubase 和 Codex 会话后先查 `cubase_status`。
 
 ## 允许修改一个工程副本
 

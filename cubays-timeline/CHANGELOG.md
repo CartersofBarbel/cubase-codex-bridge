@@ -1,6 +1,18 @@
 # Changes
 
-## 2.3.0 - 2026-12-16
+## 2.4.0 - 2026-12-21
+
+### Added
+- Inspect inserts, parameters, pending curves and recent activity in the bilingual Codex Bridge tab in the Lower Zone.
+- Confirm a preview in two steps on its target track, discard it or stop an active bridge gesture. Read-only projects cannot commit.
+- Browse parameters in the official offline renderer. The synthetic curve fixture builds separately and is excluded from packages.
+
+### Compatibility
+- This SDK preview does not arm Write, control transport or edit the timeline directly. Keep 2.2 for these features.
+
+## 2.3.0 - 2026-12-21
+
+Local development build only.
 
 ### Changed
 - Use the Cubays 1.2.1 SDK and optional device identity service. Live timeline, host commands and automatic transport stay in the separate native development target. The installer preserves CubaysCore.dll.

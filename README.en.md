@@ -1,4 +1,4 @@
-# Cubase Codex Bridge 2.3
+# Cubase Codex Bridge 2.4
 
 [简体中文](README.md) · **English** · [Tool guide](cubays-timeline/README.en.md)
 
@@ -8,15 +8,27 @@ This independent Windows mod connects Codex to Cubase through the official Cubay
 
 | Installation | Recommendation |
 | --- | --- |
-| Cubase 16.0.10.208 with [Cubays 1.2.x](https://github.com/Cubays/cubays/releases/tag/v1.2.1) | Use the 2.3 SDK package for mixing. Tested with SDK fixtures only. |
+| Cubase 16.0.10.208 with [Cubays 1.2.x](https://github.com/Cubays/cubays/releases/tag/v1.2.1) | Use the 2.4 SDK package for mixing. Tested with SDK fixtures only. |
 | Cubase 16.0.5.174 with [Cubays 1.0.0](https://github.com/Cubays/cubays/releases/tag/v1.0.0) | Use the same SDK package. Cubays 1.2.x does not run on this host. |
 | Existing 2.2 installation with the 0.16.3 bridge runtime | Keep [2.2](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.2.0) for automatic W, playback and direct timeline editing. |
 
-2.3 uses public services for track lists, insert parameters and Quick Controls. It can edit local MIDI file copies, including supported Ample articulations. It does not access the live timeline, execute host commands or manage playback. The standard installer keeps CubaysCore.dll untouched.
+2.4 uses public services for track lists, insert parameters and Quick Controls. It can edit local MIDI file copies, including supported Ample articulations. It does not access the live timeline, execute host commands or manage playback. The standard installer keeps CubaysCore.dll untouched.
+
+## Review in Cubase
+
+Open **Cubays → Codex Bridge** in the Lower Zone. Select a mixer channel, then an occupied insert. Bars show normalized values. The readouts use the plug-in's display units. The bars are read-only.
+
+1. Ask Codex to preview a parameter edit or live curve. After target checks the panel opens Preview. Tickets last 120 seconds. Use the arrows to browse pending changes.
+2. Select the target track. For a single edit turn W off, press Apply, then Confirm within five seconds. Discard invalidates that ticket. You can also confirm in Codex. Each ticket works once across both surfaces.
+3. The plot shows elapsed gesture time and normalized values. A panel gesture requires W to be armed and leaves transport alone. Stop edit ends the gesture. Check or undo existing changes in Cubase.
+
+Activity keeps the last eight parameter actions in memory and clears on project change. Local MIDI file actions and Cubase history are separate. The header shows local readiness or recent requests. Click the permission badge to refresh the check.
+
+![Offline preview with synthetic data](https://raw.githubusercontent.com/CartersofBarbel/cubase-codex-bridge/v2.4.0/docs/panel-en.png)
 
 ## Install and connect
 
-Download the 2.3.0 Windows bundle from [Releases](https://github.com/CartersofBarbel/cubase-codex-bridge/releases) when available. You need Windows x64, Python 3.11+ and Codex CLI. Close Cubase, extract the bundle, open PowerShell there and run the commands below. Keep your backup path. If updating an existing registration, skip the last three lines.
+Download the 2.4.0 Windows bundle from the [2.4.0 prerelease](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.4.0). You need Windows x64, Python 3.11+ and Codex CLI. Close Cubase, extract the bundle, open PowerShell there and run the commands below. Keep your backup path. If updating an existing registration, skip the last three lines.
 
 ```powershell
 .\Install.ps1 -CheckOnly
@@ -26,7 +38,7 @@ $client = "$env:APPDATA\Cubays\mods\cubays_bridge\client\cubays_mcp.py"
 codex mcp add cubays -- $python -I -B -u $client
 ```
 
-Cubays 1.x can also install the inner `cubays_bridge-2.3.0.zip` in Settings → Mods. A direct upgrade from 2.2 needs the copy policy set again. The script migrates it if absent. Restart Cubase and your MCP session and check `cubase_status`.
+Cubays 1.x can also install the inner `cubays_bridge-2.4.0.zip` in Settings → Mods. A direct upgrade from 2.2 needs the copy policy set again. The script migrates it if absent. Restart Cubase and your MCP session and check `cubase_status`.
 
 ## Enable editing for one project copy
 

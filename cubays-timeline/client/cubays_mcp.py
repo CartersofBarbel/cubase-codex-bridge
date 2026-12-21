@@ -1,4 +1,4 @@
-"""Cubase Bridge 2.3.0 -- Python 3.11+ on Windows, standard library only.
+"""Cubase Bridge 2.4.0 -- Python 3.11+ on Windows, standard library only.
 Run with no arguments for MCP over stdio. All file and pipe lookups are local.
 """
 import argparse
@@ -26,7 +26,7 @@ return_midi=load_sibling("return_midi")
 techniques=['sustain','harmonic','palm_mute','slide_in','slide_out','legato_slide','hammer_pull','slide_guitar']
 guard=_path.parents[3]/"settings"/"cubays_bridge"/"write-target.txt"
 
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 # Read the manifest paired with this copy of the client, never embed a host ID.
 # An unrecognized/missing manifest must not advertise private operations.
 def is_classic():
@@ -43,6 +43,7 @@ STATUS, TRACKS, INSERTS, PARAMS, QC = range(1, 6)
 PLAN_PARAM, PLAN_QC, APPLY, ACTIONS, PLAN_ACTION=range(6,11)
 PLAN_CURVE,PLAN_QC_CURVE,CURVE_STATE,CURVE_STOP,APPLY_CURVE=range(11,16)
 APPLY_MANAGED_CURVE=22
+PUBLISH_PREVIEW=23
 OPS=["export_local_midi","mute_selection","unmute_selection","move_selection_to_cursor",None,
      "nudge_left","nudge_right","trim_start_left","trim_start_right","trim_end_left","trim_end_right",
      "shift_left_frame","shift_right_frame","shorten_frame","lengthen_frame","lower_cycle_automation_1db",
@@ -457,6 +458,11 @@ def invoke(name,args):
             op=APPLY_CURVE if args["ticket"].startswith("a") else APPLY
             return b.request(APPLY_MANAGED_CURVE if args.get("auto_play_write") else op,int(args["ticket"][1:],16))
         key=b.resolve(args.pop("track",None))
+        def publish_preview(data):
+            # A mismatch or failed preview must never leave a clickable card.
+            if data.get("ok") and data.get("ticket"):
+                b.request(PUBLISH_PREVIEW,int(data["ticket"][1:],16))
+            return data
         if name in ("cubase_preview_automation","cubase_preview_qc_automation"):
             raw=bytearray(256)
             for j,point in enumerate(args['points']):
@@ -466,14 +472,14 @@ def invoke(name,args):
             data=b.request(PLAN_CURVE if "index" in args else PLAN_QC_CURVE,key,args['slot'],args.get("index",0),len(args["points"]),args.get("param_id",0),bytes(raw))
             if "expected_plugin" in args and args["expected_plugin"].casefold()!=data["source"].casefold():
                 raise Error("plugin_mismatch","插件名不一致，未写入。")
-            return data
+            return publish_preview(data)
         if name=="cubase_preview_parameter":
             data=b.request(PLAN_PARAM,key,args["slot"],args["index"],round(args["normalized"]*1e9),args["param_id"])
             if data["source"].casefold()!=args["expected_plugin"].casefold():
                 raise Error("plugin_mismatch","插件名不一致，未写入。")
-            return data
+            return publish_preview(data)
         if name=="cubase_preview_quick_control":
-            return b.request(PLAN_QC,key,args["slot"],0,round(args["normalized"]*1e9))
+            return publish_preview(b.request(PLAN_QC,key,args["slot"],0,round(args["normalized"]*1e9)))
         if name==SHORT["params"]:
             return b.parameters(key,**args)
         return b.request(INSERTS if name==SHORT["inserts"] else QC, key)

@@ -10,9 +10,9 @@ $root=Join-Path $env:APPDATA 'Cubays'
 $bakRoot=Join-Path $env:LOCALAPPDATA 'Cubays\BridgeBackups'
 $mod='mods\cubays_bridge'
 $dll='runtime\CubaysCore.dll'
-$files=@('client\local_events.py','client\return_midi.py','client\timeline.py','client\cubays_mcp.py','cubays_bridge.dll','README.md','CHANGELOG.md','CHANGELOG.zh-CN.md','mod.json')
+$files=@('client\local_events.py','client\return_midi.py','client\timeline.py','client\cubays_mcp.py','cubays_bridge.dll','README.md','README.en.md','CHANGELOG.md','CHANGELOG.zh-CN.md','mod.json')
 $destinations=@($files | ForEach-Object {Join-Path $mod $_})
-$package=Join-Path $PSScriptRoot 'cubays_bridge-2.3.0.zip'
+$package=Join-Path $PSScriptRoot 'cubays_bridge-2.4.0.zip'
 $zipHash='__MOD_HASH__'
 $legacy="$root\$mod\write-target.txt"
 $policy="$root\settings\cubays_bridge\write-target.txt"
@@ -51,11 +51,11 @@ $m=$null
 $meta="$root\$mod\mod.json"
 if(Test-Path -LiteralPath $meta){
     $m=Get-Content -Raw -LiteralPath $meta -Encoding UTF8 | ConvertFrom-Json
-    if($m.id -ne 'cubays_bridge' -or $m.version -notin @('1.0.0','2.0.0','2.1.0','2.2.0','2.3.0')){throw 'Unexpected bridge version.'}
+    if($m.id -ne 'cubays_bridge' -or $m.version -notin @('1.0.0','2.0.0','2.1.0','2.2.0','2.2.1','2.3.0','2.4.0')){throw 'Unexpected bridge version.'}
 }elseif(@($destinations | Where-Object {Test-Path -LiteralPath "$root\$_"}).Count){
     throw 'Unidentified files already exist in the bridge folder.'
 }
-if(!$Restore -and $core -eq '0.16.3' -and $m -and $m.version -ne '2.3.0'){
+if(!$Restore -and $core -eq '0.16.3' -and $m -and [version]$m.version -lt [version]'2.3.0'){
     Write-Warning 'Existing legacy bridge: the SDK package cannot run native timeline edits or manage playback.'
     if(!$CheckOnly -and !$MixerOnly){throw 'Keep your legacy installation for these features. To intentionally switch use -MixerOnly.'}
 }
@@ -115,7 +115,7 @@ $snapshot | ConvertTo-Json | Set-Content -LiteralPath "$backup\state.json" -Enco
 $changed=@()
 try{
     # Only upgrade a pre-2.3 installation. Never read policy from a downloaded mod zip.
-    if($m -and $m.version -ne '2.3.0' -and (Test-Path -LiteralPath $legacy -PathType Leaf) -and !(Test-Path -LiteralPath $policy)){
+    if($m -and [version]$m.version -lt [version]'2.3.0' -and (Test-Path -LiteralPath $legacy -PathType Leaf) -and !(Test-Path -LiteralPath $policy)){
         if((Get-Item -LiteralPath $legacy).Length -gt 4096){throw 'Invalid legacy policy.'}
         [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($policy))|Out-Null
         (Get-BridgeDigest $legacy) | Set-Content -LiteralPath "$backup\migration.sha256" -Encoding Ascii
@@ -142,6 +142,6 @@ try{
     }
     throw
 }
-Write-Output 'Installed Cubase Bridge 2.3.0. New installations start read-only.'
+Write-Output 'Installed Cubase Bridge 2.4.0. New installations start read-only.'
 Write-Output "Backup: $backup"
 Write-Output "Restore with: .\Install.ps1 -Restore ""$backup"""

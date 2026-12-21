@@ -24,8 +24,11 @@ struct Plan {
     double from=0, to=0;
     CuInsert instance=nullptr;
     uint32_t parameter=0;
-    S source,label,trackName;
+    S source,label,trackName,before,after;
+    uint64_t serial=0;
+    bool published=false;
 };
+#include "panel_state.inc"
 std::unordered_map<uint64_t,Plan> edits;
 fs::path utf8Path(const S& text){
     std::u8string data(text.size(),u8'\0');
@@ -73,7 +76,9 @@ S issue(Plan p,bool back) {
     if(edits.size()>=128)return {};
     if(BCryptGenRandom(nullptr,reinterpret_cast<PUCHAR>(&id),sizeof id,BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0 || !id || edits.count(id))return {};
     p.expires=GetTickCount64()+(back?1800000:120000);
-    edits.emplace(id,p); char b[25]={}; snprintf(b,sizeof b,"%c%016llx",p.req.op==PlanTimeline?'y':(p.req.op==PlanCurve||p.req.op==PlanQcCurve)?'a':'e',(unsigned long long)id); return b;
+    if(!back && displayable(p))p.serial=++previewSerial;
+    edits.emplace(id,p);
+    char b[25]={}; snprintf(b,sizeof b,"%c%016llx",p.req.op==PlanTimeline?'y':(p.req.op==PlanCurve||p.req.op==PlanQcCurve)?'a':'e',(unsigned long long)id); return b;
 }
 bool normalized(double x) {return std::isfinite(x)&&x>=0&&x<=1;}
 S edit(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& plan,S out) {
@@ -124,6 +129,7 @@ S edit(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& pla
         ",\"before\":"+number(c.from)+",\"requested\":"+number(c.to)+
         ",\"before_display\":"+quote(before)+",\"requested_display\":"+quote(after);
     if(!plan) {
+        c.before=before;c.after=after;
         S ticket=issue(c,false);
         if(ticket.empty())return fail("preview_queue_full");
         return out+",\"applied\":false,\"expires_seconds\":120,\"ticket\":"+quote(ticket.c_str())+"}";
@@ -150,6 +156,7 @@ S edit(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& pla
     }
     if(!normalized(result))return fail("verify_required");
     after[sizeof after-1]=0;
+    record(std::abs(c.to-result)<1e-5?Activity::Applied:Activity::Check,c);
     auto back=c; back.from=result; back.to=c.from;
     S restore=issue(back,true);
     return out+",\"applied\":"+flag(std::abs(c.from-result)>1e-9)+",\"verified\":"+flag(std::abs(c.to-result)<1e-5)+
