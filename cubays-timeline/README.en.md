@@ -1,10 +1,8 @@
 # Cubase Bridge 2.5.1 · SDK mixer · Preview
 
-**Local test build.** When R and W are both off, Auto W requests Read and checks it before enabling Write. It leaves pre-existing Read and Write settings under user control. In `cubase_automation_status`, check `read_prepared`, `inactive_at_ms`, `read_at_loss`, `write_at_loss` and `max_tick_gap_ms`. These report observations on the UI thread. If recording activity drops, inspect the lane and the switches. A completed gesture does not prove persistence.
-
-> **Auto W preview.** Save, close, reopen and replay were verified for a 3.1 s insert curve on Cubase 16.0.10.208 and Cubays 1.2.1. A longer take can stop early even with W enabled. Check the result after each take.
-
 **English** · [简体中文](README.md) · [Quick start](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/README.en.md)
+
+> **New in 2.5.1**　Auto W checks Read before enabling Write. Live tests reproduced 20 s and 30 s curves within one session. Long takes remain experimental. Check the lane before saving.
 
 Independent community mod. Start with `cubase_status`. The SDK build reports `adapter=sdk_only`, `native_commands=false` and `timeline_supported=false`. The 21 MCP tools include availability checks. A designated copy is required for edits. Unavailable native timeline operations are omitted from the MCP list. Keep 2.2 on its original runtime if you need automatic transport or direct event edits.
 
@@ -34,6 +32,8 @@ Activity keeps the last eight parameter actions in memory and clears on project 
 3. If `auto_write_available=true`, call `cubase_apply_edit` once with the preview ticket, `confirm_live_curve=true` and `auto_write=true`. The bridge enables W only if needed. If unavailable or using `cubase_preview_qc_automation`, arm W manually before preview and omit `auto_write`.
 4. Poll `cubase_automation_status`. If Auto W reports `write_activity_missing` or `stopped_write_inactive`, stop playback and check for a partial take. Never retry automatically. Cancel with `cubase_stop_automation`. Completion and cancellation both attempt to restore owned changes, W first, then R. An existing W stays on. A manual disarm takes priority. Check the switches yourself if `switches_restored=false`. A device or mapping change requires a new preview.
 5. Stop playback separately. `gesture_completed` and `host_write_active_seen` cannot establish that the curve was saved. Verify the lane or reopen the saved copy and replay with R on and W off. `timeline_verified` stays false.
+
+**Auto W diagnostics.** When R and W are both off, Auto W requests Read and checks it before enabling Write. It leaves pre-existing Read and Write settings under user control. In `cubase_automation_status`, check `read_prepared`, `inactive_at_ms`, `read_at_loss`, `write_at_loss` and `max_tick_gap_ms`. These report observations on the UI thread. If recording activity drops, inspect the lane and the switches. A completed gesture does not prove persistence.
 
 ## Local MIDI files
 

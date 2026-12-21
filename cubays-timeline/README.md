@@ -1,10 +1,8 @@
 # Cubase Bridge 2.5.1 · SDK 混音版 · 预览版
 
-**本机测试版**　R/W 均关闭时，自动写入会先开启并核对 R，再开启 W。保留原来开启的开关。用 `cubase_automation_status` 查看是否准备了 R（`read_prepared`）、活动中断时间（`inactive_at_ms`）、中断时的 R/W（`read_at_loss`、`write_at_loss`）和最大回调间隔（`max_tick_gap_ms`）。这些数据来自界面线程。若中断，请核对自动化轨和开关。手势完成也不能证明工程已保存。
-
-> **自动开 W 预览版**　保存、重开和回放验证覆盖 Cubase 16.0.10.208 + Cubays 1.2.1 上的一条 3.1 秒插入插件曲线。长手势可能在 W 仍开启时中断，每次写完请核对曲线。
-
 **简体中文** · [English](README.en.md) · [快速入门](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/README.md)
+
+> **2.5.1 新功能**　自动写入会先开启并核对 R，再开 W。20 秒和 30 秒曲线已在同一会话中写入并回放。长曲线仍属实验功能，保存前请核对自动化轨。
 
 社区独立开发。先检查 `cubase_status`，标准版显示 `adapter=sdk_only`、`native_commands=false` 和 `timeline_supported=false`。21 个 MCP 工具中包含能力查询。编辑仅对指定副本开放。工具列表不会显示不可用的原生时间线操作。如果需要自动走带或直接写事件，请保留 2.2 和配套核心。
 
@@ -34,6 +32,8 @@
 3. 如果预览返回 `auto_write_available=true`，向 `cubase_apply_edit` 提交一次性票据，同时传 `confirm_live_curve=true` 和 `auto_write=true`。桥接仅在需要时开 W。不支持自动开 W 或使用 `cubase_preview_qc_automation` 时，先手动开 W 再预览，提交时省略 `auto_write`。
 4. 轮询 `cubase_automation_status`。自动开 W 时，宿主没有报告写入活动会返回 `write_activity_missing`，写入活动中断会返回 `stopped_write_inactive`。遇到这些状态要停止播放，检查是否只录入了一部分，禁止自动重试。需要取消时调用 `cubase_stop_automation`。结束或取消时，桥接先关自己打开的 W，再尝试恢复 R。原先开启的 W 会保留，手动关闭 W 优先。若 `switches_restored=false`，请手动核对开关。插件实例或参数映射变化后要重新预览。
 5. 另行停止播放。`gesture_completed` 和 `host_write_active_seen` 都不能证明保存成功。请检查自动化轨，或重开已保存的副本，打开 R、关闭 W 再播放核对。`timeline_verified` 仍为 false。
+
+**自动写入诊断**　R/W 均关闭时，自动写入会先开启并核对 R，再开启 W。保留原来开启的开关。用 `cubase_automation_status` 查看是否准备了 R（`read_prepared`）、活动中断时间（`inactive_at_ms`）、中断时的 R/W（`read_at_loss`、`write_at_loss`）和最大回调间隔（`max_tick_gap_ms`）。这些数据来自界面线程。若中断，请核对自动化轨和开关。手势完成也不能证明工程已保存。
 
 ## 本机 MIDI 文件
 

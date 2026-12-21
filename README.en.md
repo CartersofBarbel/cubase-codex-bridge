@@ -1,10 +1,8 @@
 # Cubase Codex Bridge 2.5.1 · Preview
 
-**Local test build.** When R and W are both off, Auto W requests Read and checks it before enabling Write. It leaves pre-existing Read and Write settings under user control. In `cubase_automation_status`, check `read_prepared`, `inactive_at_ms`, `read_at_loss`, `write_at_loss` and `max_tick_gap_ms`. These report observations on the UI thread. If recording activity drops, inspect the lane and the switches. A completed gesture does not prove persistence.
-
-> **Auto W preview.** Save, close, reopen and replay were verified for a 3.1 s insert curve on Cubase 16.0.10.208 and Cubays 1.2.1. A longer take can stop early even with W enabled. Check the result after each take.
-
 [简体中文](README.md) · **English** · [Tool guide](cubays-timeline/README.en.md)
+
+> **New in 2.5.1**　Auto W checks Read before enabling Write. Live tests reproduced 20 s and 30 s curves within one session. Long takes remain experimental. Check the lane before saving.
 
 This independent Windows mod connects Codex to Cubase through the official Cubays SDK. It starts read-only. It has no audio input and no network listener. It is a community project with no endorsement from Cubays or Steinberg.
 
@@ -32,7 +30,7 @@ Activity keeps the last eight parameter actions in memory and clears on project 
 
 ## Install and connect
 
-Use the local 2.5.1 Windows x64 test bundle. You need Windows x64, Python 3.11+ and Codex CLI. Close Cubase, extract the bundle, open PowerShell there and run the commands below. Keep your backup path. If updating an existing registration, skip the last three lines.
+Download the [2.5.1 Windows x64 bundle](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/download/v2.5.1/Cubase-Bridge-2.5.1-Windows-x64.zip). You need Windows x64, Python 3.11+ and Codex CLI. Close Cubase, extract the bundle, open PowerShell there and run the commands below. Keep your backup path. If updating an existing registration, skip the last three lines.
 
 ```powershell
 .\Install.ps1 -CheckOnly
@@ -70,7 +68,9 @@ For a single adjustment, leave W off. Try “Find Threshold on the selected trac
 2. When the preview returns `auto_write_available=true`, Codex can enable W during playback and send the gesture. A previously enabled W stays on. Quick Controls and unsupported inserts require manual W.
 3. Check `switches_restored` after completion or cancellation. To hear the curve if R was originally off, enable R and leave W off. Save a new version and replay it to check persistence. [Tool calls and limits](cubays-timeline/README.en.md#timed-gestures)
 
-**Tested on Cubase 16.0.10.208 with Cubays 1.2.1.** A 3.1 s insert gesture replayed after saving and reopening a test copy. A 6.2 s ramp played back in the same session at a later project position. Cubase can change the shape between points. In other takes, Write activity dropped while W was still enabled. If the bridge reports `stopped_write_inactive` or `write_activity_missing`, stop playback, inspect the lane and check R/W. Earlier points may remain. Never resubmit automatically.
+**Test coverage**　On Cubase 16.0.10.208 with Cubays 1.2.1, the 2.5.1 automation logic wrote and replayed 20 s and 30 s VST3 gain curves in the same session. The save, close and reopen test covered a 3.1 s curve in 2.5.0 only. Cubase can change the shape between points.
+
+**If a take stops early**　Write activity can drop while W is still enabled. For `stopped_write_inactive` or `write_activity_missing`, stop playback and check the lane and both switches. Partial writes can remain. Never retry automatically.
 
 ## Privacy and recovery
 

@@ -1,10 +1,8 @@
 # Cubase Codex Bridge 2.5.1 · 预览版
 
-**本机测试版**　R/W 均关闭时，自动写入会先开启并核对 R，再开启 W。保留原来开启的开关。用 `cubase_automation_status` 查看是否准备了 R（`read_prepared`）、活动中断时间（`inactive_at_ms`）、中断时的 R/W（`read_at_loss`、`write_at_loss`）和最大回调间隔（`max_tick_gap_ms`）。这些数据来自界面线程。若中断，请核对自动化轨和开关。手势完成也不能证明工程已保存。
-
-> **自动开 W 预览版**　保存、重开和回放验证覆盖 Cubase 16.0.10.208 + Cubays 1.2.1 上的一条 3.1 秒插入插件曲线。长手势可能在 W 仍开启时中断，每次写完请核对曲线。
-
 **简体中文** · [English](README.en.md) · [工具手册](cubays-timeline/README.md)
+
+> **2.5.1 新功能**　自动写入会先开启并核对 R，再开 W。20 秒和 30 秒曲线已在同一会话中写入并回放。长曲线仍属实验功能，保存前请核对自动化轨。
 
 这个 Windows 插件通过 Cubays 官方 SDK 把 Codex 接到 Cubase。默认只读，不采集音频，不开启网络监听。由社区独立开发，与 Cubays 和 Steinberg 无隶属关系。
 
@@ -32,7 +30,7 @@
 
 ## 安装
 
-准备 Windows x64、Python 3.11 以上版本和 Codex CLI。退出 Cubase，解压 本机的 2.5.1 Windows x64 测试包，在该目录打开 PowerShell。请保留备份路径。已经注册过 cubays 的用户跳过最后三行。
+准备 Windows x64、Python 3.11 以上版本和 Codex CLI。退出 Cubase，解压 [2.5.1 Windows x64 完整包](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/download/v2.5.1/Cubase-Bridge-2.5.1-Windows-x64.zip)，在该目录打开 PowerShell。请保留备份路径。已经注册过 cubays 的用户跳过最后三行。
 
 ```powershell
 .\Install.ps1 -CheckOnly
@@ -66,7 +64,9 @@ Cubays 1.x 也可在「设置 → Mods」安装内层 `cubays_bridge-2.5.1.zip`�
 2. 预览返回 `auto_write_available=true` 时，Codex 可在播放期间自动开 W 并写入。原来开着的 W 会保留。快捷控制器和不支持此功能的插件仍需手动开 W。
 3. 结束或取消后检查 `switches_restored`。如果原来 R 是关的，回放曲线时要开 R、关 W。建议另存新版本，重开回放核对。[调用参数和限制](cubays-timeline/README.md#定时手势)
 
-**实测范围**　在 Cubase 16.0.10.208 和 Cubays 1.2.1 上，3.1 秒曲线在保存并重开副本后可回放，6.2 秒曲线在工程稍后的位置写入并在同一会话回放。点与点之间的形状可能变化。另有几次 W 仍开着，但宿主写入活动中断。若返回 `stopped_write_inactive` 或 `write_activity_missing`，请停止播放，核查曲线和 R/W。已写的部分可能保留，不要自动重试。
+**实测范围**　在 Cubase 16.0.10.208 和 Cubays 1.2.1 上，2.5.1 的写入逻辑完成了 20 秒和 30 秒 VST3 增益曲线的同会话回放验证。保存、关闭、重开后回放的验证仅覆盖 2.5.0 的一条 3.1 秒曲线。实际曲线与预览可能有偏差。
+
+**中断处理**　即使 W 仍开启，宿主写入活动也可能提前停止。遇到 `stopped_write_inactive` 或 `write_activity_missing`，请停止播放并核查自动化轨和 R/W。已写的部分可能保留，不要自动重试。
 
 ## 隐私与恢复
 

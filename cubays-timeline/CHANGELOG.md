@@ -1,6 +1,6 @@
 # Changes
 
-## 2.5.1 - Local candidate
+## 2.5.1 - 2026-12-21 · Preview
 
 - Check Read before arming Write. Restore it if Write fails. Capture switch values at activity loss, plus elapsed time and the largest UI callback gap.
 - Keep the existing stop-on-loss behavior. No automatic rearming or transport commands.
