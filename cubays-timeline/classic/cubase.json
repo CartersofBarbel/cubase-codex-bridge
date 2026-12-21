@@ -1,0 +1,645 @@
+{
+  "mod": "cubays_bridge",
+  "reason": "Classic target only. SDK lacks native timeline transactions, transport state and existing commands by name. No hooks or patches.",
+  "build": "16.0.5.174",
+  "symbols": {
+    "gProject": {
+      "kind": "global",
+      "use": [
+        "read"
+      ],
+      "categories": [
+        "bridge_transport"
+      ],
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "projectIdentity: CuHost.resolve, verify primary and secondary vtables"
+    },
+    "gCommandManager": {
+      "kind": "global",
+      "use": [
+        "read"
+      ],
+      "categories": [
+        "bridge_transport"
+      ],
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "lookup: CuHost.resolve, verify primary and secondary vtables"
+    }
+  },
+  "offsets": {
+    "MProject.activeRoot": 248,
+    "MRoot.projectIface": 152,
+    "CommandManager.icm": 32,
+    "BindingValue.ivalue": 16
+  },
+  "vtables": {
+    "MProject.vtable.0": {
+      "rtti": ".?AVMProject@Steinberg@@",
+      "offset": 0,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "inspect: compare SDK vtable result with live object before use"
+    },
+    "MRoot.vtable.0": {
+      "rtti": ".?AVMRoot@Steinberg@@",
+      "offset": 0,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "inspect: compare SDK vtable result with live object before use"
+    },
+    "MRoot.vtable.152": {
+      "rtti": ".?AVMRoot@Steinberg@@",
+      "offset": 152,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "inspect: compare SDK vtable result with live object before use"
+    },
+    "GCommand.vtable.0": {
+      "rtti": ".?AVGCommand@Steinberg@@",
+      "offset": 0,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "inspect: compare SDK vtable result with live object before use"
+    },
+    "GCommandManager.vtable.0": {
+      "rtti": ".?AVGCommandManager@Steinberg@@",
+      "offset": 0,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "inspect: compare SDK vtable result with live object before use"
+    },
+    "GCommandManager.vtable.32": {
+      "rtti": ".?AVGCommandManager@Steinberg@@",
+      "offset": 32,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "inspect: compare SDK vtable result with live object before use"
+    },
+    "ICommandManager.vslot.find": {
+      "slot": 3,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "lookup: ICommandManager interface obtained by parent or class query"
+    },
+    "ICommandManager.vslot.execute": {
+      "slot": 5,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "lookup: ICommandManager interface obtained by parent or class query"
+    },
+    "IController.vslot.lookupValue": {
+      "slot": 4,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "bindTransport: IController interface obtained by parent or class query"
+    },
+    "IValue.vslot.getInt": {
+      "slot": 5,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "readValues: IValue interface obtained by parent or class query"
+    },
+    "IProject4.vslot.tempo": {
+      "slot": 13,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "projectClock/context: IProject4 interface obtained by parent or class query"
+    },
+    "IProject4.vslot.signature": {
+      "slot": 14,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "projectClock/context: IProject4 interface obtained by parent or class query"
+    },
+    "IProject4.vslot.context": {
+      "slot": 16,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "projectClock/context: IProject4 interface obtained by parent or class query"
+    },
+    "IProjectObject2.vslot.label": {
+      "slot": 10,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query"
+    },
+    "IProjectObject2.vslot.selected": {
+      "slot": 12,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query"
+    },
+    "IProjectObject2.vslot.start": {
+      "slot": 20,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query"
+    },
+    "IProjectObject2.vslot.setStart": {
+      "slot": 21,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query"
+    },
+    "IProjectObject2.vslot.end": {
+      "slot": 24,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query"
+    },
+    "IProjectObject2.vslot.setEnd": {
+      "slot": 25,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query"
+    },
+    "IProjectObject2.vslot.iterator": {
+      "slot": 28,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "children/partsOf/prepareMidi: IProjectObject2 interface obtained by parent or class query"
+    },
+    "IProjectIterator.vslot.next": {
+      "slot": 3,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "children: IProjectIterator interface obtained by parent or class query"
+    },
+    "IProjectIterator.vslot.reset": {
+      "slot": 5,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "children: IProjectIterator interface obtained by parent or class query"
+    },
+    "ITrack.vslot.automation": {
+      "slot": 6,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "automation: ITrack interface obtained by parent or class query"
+    },
+    "IAutomation.vslot.lane": {
+      "slot": 4,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "lane: IAutomation interface obtained by parent or class query"
+    },
+    "ITempoTrack.vslot.tempo": {
+      "slot": 8,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "projectClock: ITempoTrack interface obtained by parent or class query"
+    },
+    "ITempoTrack.vslot.fixed": {
+      "slot": 10,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "projectClock: ITempoTrack interface obtained by parent or class query"
+    },
+    "ITempoEvent.vslot.tempo": {
+      "slot": 3,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "projectClock: ITempoEvent interface obtained by parent or class query"
+    },
+    "ITempoEvent.vslot.ramp": {
+      "slot": 5,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "projectClock: ITempoEvent interface obtained by parent or class query"
+    },
+    "ISignatureEvent.vslot.numerator": {
+      "slot": 3,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "projectClock: ISignatureEvent interface obtained by parent or class query"
+    },
+    "ISignatureEvent.vslot.denominator": {
+      "slot": 4,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "projectClock: ISignatureEvent interface obtained by parent or class query"
+    },
+    "IClassStore.vslot.create": {
+      "slot": 3,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "create: IClassStore interface obtained by parent or class query"
+    },
+    "IProjectEdit.vslot.commit": {
+      "slot": 4,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "Transaction: IProjectEdit interface obtained by parent or class query"
+    },
+    "IProjectEdit.vslot.insert": {
+      "slot": 5,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "Transaction: IProjectEdit interface obtained by parent or class query"
+    },
+    "IProjectEdit.vslot.remove": {
+      "slot": 6,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "Transaction: IProjectEdit interface obtained by parent or class query"
+    },
+    "ICurvePoint.vslot.getValue": {
+      "slot": 7,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "cells/prepareLane: ICurvePoint interface obtained by parent or class query"
+    },
+    "ICurvePoint.vslot.setValue": {
+      "slot": 8,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "cells/prepareLane: ICurvePoint interface obtained by parent or class query"
+    },
+    "IMidiEvent.vslot.channel": {
+      "slot": 4,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query"
+    },
+    "IMidiEvent.vslot.setChannel": {
+      "slot": 5,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query"
+    },
+    "IMidiEvent.vslot.key": {
+      "slot": 6,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query"
+    },
+    "IMidiEvent.vslot.setKey": {
+      "slot": 7,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query"
+    },
+    "IMidiEvent.vslot.value": {
+      "slot": 8,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query"
+    },
+    "IMidiEvent.vslot.setValue": {
+      "slot": 9,
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "prepareMidi: IMidiEvent interface obtained by parent or class query"
+    }
+  },
+  "classes": {
+    "MInstrumentTrackEvent": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+    },
+    "MAudioTrackEvent": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+    },
+    "MMidiTrackEvent": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+    },
+    "MFolderTrack": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+    },
+    "MMidiPartEvent": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+    },
+    "MMidiNote": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+    },
+    "MDeviceTrackEvent": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+    },
+    "MMidiController": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+    },
+    "ITrack": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+    },
+    "ICurvePoint": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "note": "project_api / timeline / midi: MSVC dynamic_cast for typed event traversal"
+    }
+  },
+  "probes": {
+    "MProject.activeRoot": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectIdentity: verify MRoot and project subobject"
+    },
+    "MRoot.projectIface": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectIdentity: compare IProject4 vtable"
+    },
+    "CommandManager.icm": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "lookup: compare ICommandManager vtable"
+    },
+    "BindingValue.ivalue": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "bindTransport: verify IValue slot and binary lamp state"
+    },
+    "ICommandManager.vslot.find": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "lookup: guard slot 3 on a live ICommandManager before find. Check its result in the typed adapter."
+    },
+    "ICommandManager.vslot.execute": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "lookup: guard slot 5 on a live ICommandManager before execute. Check its result in the typed adapter."
+    },
+    "IController.vslot.lookupValue": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "bindTransport: guard slot 4 on a live IController before lookupValue. Check its result in the typed adapter."
+    },
+    "IValue.vslot.getInt": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "readValues: guard slot 5 on a live IValue before getInt. Check its result in the typed adapter."
+    },
+    "IProject4.vslot.tempo": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectClock/context: guard slot 13 on a live IProject4 before tempo. Check its result in the typed adapter."
+    },
+    "IProject4.vslot.signature": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectClock/context: guard slot 14 on a live IProject4 before signature. Check its result in the typed adapter."
+    },
+    "IProject4.vslot.context": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectClock/context: guard slot 16 on a live IProject4 before context. Check its result in the typed adapter."
+    },
+    "IProjectObject2.vslot.label": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "children/partsOf/prepareMidi: guard slot 10 on a live IProjectObject2 before label. Check its result in the typed adapter."
+    },
+    "IProjectObject2.vslot.selected": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "children/partsOf/prepareMidi: guard slot 12 on a live IProjectObject2 before selected. Check its result in the typed adapter."
+    },
+    "IProjectObject2.vslot.start": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "children/partsOf/prepareMidi: guard slot 20 on a live IProjectObject2 before start. Check its result in the typed adapter."
+    },
+    "IProjectObject2.vslot.setStart": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "children/partsOf/prepareMidi: guard slot 21 on a live IProjectObject2 before setStart. Check its result in the typed adapter."
+    },
+    "IProjectObject2.vslot.end": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "children/partsOf/prepareMidi: guard slot 24 on a live IProjectObject2 before end. Check its result in the typed adapter."
+    },
+    "IProjectObject2.vslot.setEnd": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "children/partsOf/prepareMidi: guard slot 25 on a live IProjectObject2 before setEnd. Check its result in the typed adapter."
+    },
+    "IProjectObject2.vslot.iterator": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "children/partsOf/prepareMidi: guard slot 28 on a live IProjectObject2 before iterator. Check its result in the typed adapter."
+    },
+    "IProjectIterator.vslot.next": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "children: guard slot 3 on a live IProjectIterator before next. Check its result in the typed adapter."
+    },
+    "IProjectIterator.vslot.reset": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "children: guard slot 5 on a live IProjectIterator before reset. Check its result in the typed adapter."
+    },
+    "ITrack.vslot.automation": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "automation: guard slot 6 on a live ITrack before automation. Check its result in the typed adapter."
+    },
+    "IAutomation.vslot.lane": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "lane: guard slot 4 on a live IAutomation before lane. Check its result in the typed adapter."
+    },
+    "ITempoTrack.vslot.tempo": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectClock: guard slot 8 on a live ITempoTrack before tempo. Check its result in the typed adapter."
+    },
+    "ITempoTrack.vslot.fixed": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectClock: guard slot 10 on a live ITempoTrack before fixed. Check its result in the typed adapter."
+    },
+    "ITempoEvent.vslot.tempo": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectClock: guard slot 3 on a live ITempoEvent before tempo. Check its result in the typed adapter."
+    },
+    "ITempoEvent.vslot.ramp": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectClock: guard slot 5 on a live ITempoEvent before ramp. Check its result in the typed adapter."
+    },
+    "ISignatureEvent.vslot.numerator": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectClock: guard slot 3 on a live ISignatureEvent before numerator. Check its result in the typed adapter."
+    },
+    "ISignatureEvent.vslot.denominator": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "projectClock: guard slot 4 on a live ISignatureEvent before denominator. Check its result in the typed adapter."
+    },
+    "IClassStore.vslot.create": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "create: guard slot 3 on a live IClassStore before create. Check its result in the typed adapter."
+    },
+    "IProjectEdit.vslot.commit": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "Transaction: guard slot 4 on a live IProjectEdit before commit. Check its result in the typed adapter."
+    },
+    "IProjectEdit.vslot.insert": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "Transaction: guard slot 5 on a live IProjectEdit before insert. Check its result in the typed adapter."
+    },
+    "IProjectEdit.vslot.remove": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "Transaction: guard slot 6 on a live IProjectEdit before remove. Check its result in the typed adapter."
+    },
+    "ICurvePoint.vslot.getValue": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "cells/prepareLane: guard slot 7 on a live ICurvePoint before getValue. Check its result in the typed adapter."
+    },
+    "ICurvePoint.vslot.setValue": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "cells/prepareLane: guard slot 8 on a live ICurvePoint before setValue. Check its result in the typed adapter."
+    },
+    "IMidiEvent.vslot.channel": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "prepareMidi: guard slot 4 on a live IMidiEvent before channel. Check its result in the typed adapter."
+    },
+    "IMidiEvent.vslot.setChannel": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "prepareMidi: guard slot 5 on a live IMidiEvent before setChannel. Check its result in the typed adapter."
+    },
+    "IMidiEvent.vslot.key": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "prepareMidi: guard slot 6 on a live IMidiEvent before key. Check its result in the typed adapter."
+    },
+    "IMidiEvent.vslot.setKey": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "prepareMidi: guard slot 7 on a live IMidiEvent before setKey. Check its result in the typed adapter."
+    },
+    "IMidiEvent.vslot.value": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "prepareMidi: guard slot 8 on a live IMidiEvent before value. Check its result in the typed adapter."
+    },
+    "IMidiEvent.vslot.setValue": {
+      "builds": [
+        "16.0.5.174"
+      ],
+      "check": "prepareMidi: guard slot 9 on a live IMidiEvent before setValue. Check its result in the typed adapter."
+    }
+  }
+}

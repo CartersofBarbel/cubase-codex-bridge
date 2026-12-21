@@ -32,6 +32,8 @@ void pump() noexcept;
 void stopAutomation() noexcept;
 void setSignal(void* event) noexcept;
 void projectChanged() noexcept;
+void parametersChanged() noexcept;
+bool prepareAdapter(const CuHost*);
 void observeTransport(const CuHost*);
 void releaseTransport() noexcept;
 #ifdef BRIDGE_TESTING

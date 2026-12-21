@@ -1,7 +1,22 @@
 // Only included by model.cpp inside the private namespace. No mutation path
 // accepts a path, arbitrary function, text command, or raw native handle.
 namespace fs=std::filesystem;
+struct Mapping {
+    int generation=0;
+    CuDeviceId device=0;
+    bool operator==(const Mapping&) const = default;
+};
+Mapping mapping(const CuHost* h,CuInsert i) {
+    Mapping m{};
+    if(!i)return m;
+    if(CU_HOST_HAS_FN(h,service) && CU_HOST_HAS_FN(h,paramInfo))
+        m.generation=h->paramInfo(i,CU_PARAM_GENERATION,nullptr);
+    auto pl=adapter::api.plugins;
+    if(CU_SVC_HAS_FN(CuPluginsApi,pl,deviceIdOfInsert))m.device=pl->deviceIdOfInsert(i);
+    return m;
+}
 struct Plan {
+    Mapping identity{};
     Request req{};
     Points pts{};
     uint64_t expires=0;
@@ -12,16 +27,28 @@ struct Plan {
     S source,label,trackName;
 };
 std::unordered_map<uint64_t,Plan> edits;
+fs::path utf8Path(const S& text){
+    std::u8string data(text.size(),u8'\0');
+    std::memcpy(data.data(),text.data(),text.size());
+    return fs::path(data);
+}
 bool inScope(const CuHost* h,const char* folder,int length) {
     try {
         if(!h->modDir || !*h->modDir || length<=0 || length>=4096 || !*folder) return false;
-        fs::path policy=fs::path(h->modDir)/L"write-target.txt";
+        auto mod=fs::path(h->modDir);
+        if(!mod.has_filename())mod=mod.parent_path();
+        auto dir=mod.parent_path().parent_path()/L"settings"/L"cubays_bridge";
+        auto policy=dir/L"write-target.txt";
+        for(const auto& path:{dir.parent_path(),dir,policy}){
+            auto attr=GetFileAttributesW(path.c_str());
+            if(attr==INVALID_FILE_ATTRIBUTES || (attr&FILE_ATTRIBUTE_REPARSE_POINT))return false;
+        }
         if(!fs::is_regular_file(policy) || fs::file_size(policy)>4096)return false;
         std::ifstream f(policy,std::ios::binary); S line;
         if(!std::getline(f,line))return false;
         if(!line.empty() && line.back()=='\r')line.pop_back();
-        auto expected=fs::u8path(line);
-        auto actual=fs::u8path(folder);
+        auto expected=utf8Path(line);
+        auto actual=utf8Path(folder);
         if(!expected.is_absolute() || !actual.is_absolute() || !expected.has_filename() ||
            _wcsicmp(expected.extension().c_str(),L".cpr")!=0 || !fs::is_regular_file(expected) ||
            _wcsicmp(expected.parent_path().c_str(),actual.c_str())!=0) return false;
@@ -68,7 +95,7 @@ S edit(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& pla
         c.source=a.target;c.label=a.name;c.instance=a.insert;c.parameter=a.paramId;c.from=a.normalized;
         snprintf(before,sizeof before,"%s",a.value);
     } else {
-        if(!h->paramBeginEdit || !h->paramPerformEdit || !h->paramEndEdit || !CU_HOST_HAS_FN(h,insertTopbarState))return fail("unsupported_host");
+        if(!CU_HOST_HAS_FN(h,paramBeginEdit) || !CU_HOST_HAS_FN(h,paramPerformEdit) || !CU_HOST_HAS_FN(h,paramEndEdit) || !CU_HOST_HAS_FN(h,insertTopbarState))return fail("unsupported_host");
         if(h->insertCount(t)<=slot || !(c.instance=h->insertAt(t,slot)))return fail("empty_slot");
         CuInsert i=c.instance;
         if(!h->insertActive(i))return fail("insert_inactive");
@@ -89,6 +116,8 @@ S edit(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& pla
         h->paramToString(i,p.id,c.to,after,sizeof after);
     }
     if(!normalized(c.from))return fail("bad_current_value");
+    c.identity=mapping(h,c.instance);
+    if(c.identity.generation<0)return fail("parameter_changed");
     before[sizeof before-1]=0; after[sizeof after-1]=0;
     out+=",\"control\":"+quote(quick?"quick_control":"insert_parameter")+",\"slot\":"+num(r.slot)+
         ",\"source\":"+quote(c.source.c_str())+",\"parameter\":"+quote(c.label.c_str())+
@@ -99,7 +128,7 @@ S edit(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& pla
         if(ticket.empty())return fail("preview_queue_full");
         return out+",\"applied\":false,\"expires_seconds\":120,\"ticket\":"+quote(ticket.c_str())+"}";
     }
-    if(c.source!=plan->source || c.label!=plan->label || c.trackName!=plan->trackName ||
+    if(c.identity!=plan->identity || c.source!=plan->source || c.label!=plan->label || c.trackName!=plan->trackName ||
        c.parameter!=plan->parameter || c.instance!=plan->instance || std::abs(c.from-plan->from)>1e-7)
         return fail("stale_preview");
     if(CU_HOST_HAS_FN(h,undoInProgress) && h->undoInProgress())return fail("undo_busy");

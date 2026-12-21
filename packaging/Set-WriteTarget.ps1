@@ -6,9 +6,14 @@ param(
 )
 $ErrorActionPreference='Stop'
 $mod=Join-Path $env:APPDATA 'Cubays\mods\cubays_bridge'
-$policy=Join-Path $mod 'write-target.txt'
+$settings=Join-Path $env:APPDATA 'Cubays\settings'
+$dir=Join-Path $settings 'cubays_bridge'
+$policy=Join-Path $dir 'write-target.txt'
+$old=Join-Path $mod 'write-target.txt'
 if(!(Test-Path -LiteralPath "$mod\mod.json" -PathType Leaf)){throw 'Install Cubase Bridge first.'}
-foreach($path in @($mod,$policy)){
+$manifest=Get-Content -LiteralPath "$mod\mod.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+if($manifest.id -ne 'cubays_bridge' -or [version]$manifest.version -lt [version]'2.3.0'){throw 'This script needs Cubase Bridge 2.3 or later.'}
+foreach($path in @($mod,$settings,$dir,$policy,$old)){
     if((Test-Path -LiteralPath $path) -and (Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked policy path.'}
 }
 $target=''
@@ -23,6 +28,11 @@ if(!$ReadOnly){
     $files=@(Get-ChildItem -LiteralPath $f.DirectoryName -Force | Where-Object {$_.Extension -in @('.bak','.cpr','.npr')})
     if($files.Count -ne 1){throw 'Keep one project copy in its own folder. Check for .bak and .npr files.'}
     $target=$f.FullName
+}
+[IO.Directory]::CreateDirectory($dir)|Out-Null
+# Retire any older grant when the user changes or revokes the scope.
+if(Test-Path -LiteralPath $old -PathType Leaf){
+    Move-Item -LiteralPath $old -Destination ($old+'.retired-'+[Guid]::NewGuid().ToString('N'))
 }
 $stage=$policy+'.'+[Guid]::NewGuid().ToString('N')
 [IO.File]::WriteAllText($stage,$target,[Text.UTF8Encoding]::new($false))

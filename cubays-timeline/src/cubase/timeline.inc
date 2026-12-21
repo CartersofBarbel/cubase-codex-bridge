@@ -80,8 +80,8 @@ struct Group {
     const CuHost* h;
     bool open=false;
     explicit Group(const CuHost* h0):h(h0){
-        need(CU_HOST_HAS_FN(h,undoGroupAbort)&&h->undoGroupBegin&&h->undoGroupEnd,"no_undo_support");
-        need(!h->undoInProgress||!h->undoInProgress(),"undo_busy");
+        need(CU_HOST_HAS_FN(h,undoGroupAbort)&&CU_HOST_HAS_FN(h,undoGroupBegin)&&CU_HOST_HAS_FN(h,undoGroupEnd),"no_undo_support");
+        need(!CU_HOST_HAS_FN(h,undoInProgress)||!h->undoInProgress(),"undo_busy");
         need(!running,"automation_in_progress");
         need(h->undoGroupBegin(h)==0,"history_busy");open=true;
     }
@@ -173,6 +173,7 @@ S prepareLane(Input& in,S fields){
 S directImpl(const CuHost* h,const Request& req,const Plan* saved,const Points& pts,bool test){
     Root root=rootFor(h);
     need(root.stage==5,"timeline_unavailable");
+    if(req.op==PlanTimeline)need(root.host,"timeline_provider_inactive");
     std::vector<PO*> all;collect(root.po,all);
     if(req.op==TimelineTracks){
         S rows;

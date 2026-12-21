@@ -1,0 +1,9 @@
+{
+  "mod": "cubays_bridge",
+  "build": "",
+  "reason": "SDK-only default build. No private Cubase interfaces in this DLL.",
+  "symbols": {},
+  "offsets": {},
+  "vtables": {},
+  "probes": {}
+}

@@ -13,8 +13,8 @@ TransportState readValues(const TransportValues& values) noexcept {
     int data[4]{};
     __try {
         for(size_t i=0;i<values.size();++i){
-            if(!values[i])return {};
-            data[i]=timeline::method<5,int>(values[i]);
+            if(!adapter::checkedSlot(values[i],adapter::valueInt))return {};
+            data[i]=cubays::native::vcall<int>(values[i],adapter::valueInt);
             if(data[i]!=0 && data[i]!=1)return {};
         }
     } __except(EXCEPTION_EXECUTE_HANDLER){return {};}
@@ -22,16 +22,17 @@ TransportState readValues(const TransportValues& values) noexcept {
     return {data[0]!=data[1],data[0]!=0,data[2]!=0,data[3]!=0,data[0]==data[1]};
 }
 CuView bindTransport(void*,const CuSkinViewSite* site){
-    if(!site || !site->controller)return nullptr;
+    if(!site || !adapter::checkedSlot(site->controller,adapter::lookupValue))return nullptr;
     constexpr const char* keys[]={"start","stop","record","punchIn"};
     // The controller is borrowed only during this callback. Keep owned
     // references to the four IValues, replacing them on toolbar rebuild.
     TransportValues next{};
     __try {
         for(size_t i=0;i<next.size();++i){
-            auto value=timeline::method<4,char*>(site->controller,keys[i]);
+            auto value=cubays::native::vcall<char*>(site->controller,adapter::lookupValue,keys[i]);
             if(!value)break;
-            auto iv=reinterpret_cast<Steinberg::FUnknown*>(value+0x10);
+            auto iv=reinterpret_cast<Steinberg::FUnknown*>(value+adapter::valueOffset);
+            if(!adapter::checkedSlot(iv,adapter::valueInt))break;
             iv->addRef();
             next[i]=iv;
         }
@@ -41,7 +42,7 @@ CuView bindTransport(void*,const CuSkinViewSite* site){
     return nullptr;
 }
 void attachTransport(const CuHost* h){
-    if(!h->hostVersion||strcmp(h->hostVersion,"16.0.5.174")||
+    if(!adapter::api.ready||
        !CU_HOST_HAS_FN(h,skinTemplateExtend)||!CU_HOST_HAS_FN(h,skinViewRegister))return;
     if(h->skinViewRegister(h,"cubays_bridge.Transport",bindTransport,nullptr)<=0)return;
     const char* names[]={"CICommonTBTransportControls","TransportZoneMainControlsMaximum",

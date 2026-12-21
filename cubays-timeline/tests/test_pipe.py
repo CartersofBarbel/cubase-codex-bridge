@@ -25,7 +25,15 @@ try:
             return json.loads(b.compact(b.rpc(q)))
         assert rpc("initialize",{"protocolVersion":"2025-06-18"})["result"]["protocolVersion"]=="2025-06-18"
         offered=rpc("tools/list",{})["result"]["tools"]
-        assert len(offered)==29 and next(t for t in offered if t["name"]=="cubase_apply_edit")["annotations"]["readOnlyHint"] is False
+        assert len(offered)==21 and "cubase_preview_live_midi" not in b.EXPOSED
+        assert rpc("tools/call",{"name":"cubase_preview_event","arguments":{}})["error"]["code"]==-32602
+        apply_schema=next(t for t in offered if t["name"]=="cubase_apply_edit")["inputSchema"]
+        assert not {"verify_then_undo","auto_play_write"} & apply_schema["properties"].keys()
+        assert rpc("tools/call",{"name":"cubase_apply_edit","arguments":{"auto_play_write":True}})["error"]["code"]==-32602
+        assert invoke("status")["adapter"]=="sdk_only" and not invoke("status")["native_commands"]
+        assert not invoke("status")["timeline_supported"]
+        assert invoke("status")["plugin_identity"]
+        assert next(t for t in offered if t["name"]=="cubase_apply_edit")["annotations"]["readOnlyHint"] is False
         assert b.invoke("cubase_timeline_status",{})["error"]=="copy_only"
         assert b.invoke("cubase_timeline_tracks",{})["error"]=="copy_only"
         assert b.invoke("cubase_preview_live_midi",dict(track="t0000000000000001",velocity_delta=1,first=1))["error"]=="bad_arguments"

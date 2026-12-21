@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <sddl.h>
 #include "model.h"
+#include "pipe.h"
 #include <mutex>
 #include <string>
 #include <vector>
@@ -144,33 +145,30 @@ DWORD WINAPI serve(void*) {
     }
     return 0;
 }
-void stop() {
+void cleanup() noexcept {
+    if(stopEvent) SetEvent(stopEvent);
     cbread::stopAutomation();
     cbread::releaseTransport();
-    if(stopEvent) SetEvent(stopEvent);
     if(clockWorker){WaitForSingleObject(clockWorker,INFINITE);CloseHandle(clockWorker);clockWorker=nullptr;}
     cbread::setSignal(nullptr);
     if(clockWake){CloseHandle(clockWake);clockWake=nullptr;}
     if(worker) {WaitForSingleObject(worker,INFINITE);CloseHandle(worker);worker=nullptr;}
     if(pipeHandle!=INVALID_HANDLE_VALUE) { CloseHandle(pipeHandle);pipeHandle=INVALID_HANDLE_VALUE; }
     for(HANDLE* h:{&stopEvent,&doneEvent,&ioEvent})if(*h){CloseHandle(*h);*h=nullptr;}
+    tickOutstanding=false;
     cbread::projectChanged();
 }
 void onEvent(void*,CuEvent what) {
-    if(what==CU_EVENT_PROJECT_CHANGED) cbread::projectChanged();
+    if(what==CU_EVENT_PROJECT_CHANGED || what==CU_EVENT_PROJECT_FILE_CHANGED) cbread::projectChanged();
+    if(what==CU_EVENT_PARAMS_CHANGED)cbread::parametersChanged();
     if(what==CU_EVENT_SHUTDOWN && stopEvent){cbread::stopAutomation();cbread::releaseTransport();SetEvent(stopEvent);}
 }
 }
-extern "C" CU_EXPORT int CubaysModMain(const CuHost* h) {
-    if(!h || !CU_HOST_HAS_FN(h,log) || !CU_HOST_HAS_FN(h,postToUi) || !CU_HOST_HAS_FN(h,subscribe) ||
-        !CU_HOST_HAS_FN(h,projectDir) || !CU_HOST_HAS_FN(h,trackList) || !CU_HOST_HAS_FN(h,trackInfo) ||
-        !CU_HOST_HAS_FN(h,trackWatch) || !CU_HOST_HAS_FN(h,trackName) || !CU_HOST_HAS_FN(h,activeTrack) ||
-        !CU_HOST_HAS_FN(h,insertCount) || !CU_HOST_HAS_FN(h,insertAt) || !CU_HOST_HAS_FN(h,insertName) ||
-        !CU_HOST_HAS_FN(h,insertActive) || !CU_HOST_HAS_FN(h,insertBypassed) || !CU_HOST_HAS_FN(h,paramInfo) ||
-        !CU_HOST_HAS_FN(h,paramCount) || !CU_HOST_HAS_FN(h,paramGet) || !CU_HOST_HAS_FN(h,paramToString))return 1;
+
+namespace bridgePipe {
+bool start(const CuHost* h) {
     host=h;
     try {
-        cbread::observeTransport(h);
         pipeHandle=makePipe();
         stopEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr);
         doneEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr);
@@ -180,13 +178,9 @@ extern "C" CU_EXPORT int CubaysModMain(const CuHost* h) {
         if(clockWake && stopEvent)clockWorker=CreateThread(nullptr,0,runClock,nullptr,0,nullptr);
         if(pipeHandle!=INVALID_HANDLE_VALUE && stopEvent && doneEvent && ioEvent && clockWorker)
             worker=CreateThread(nullptr,0,serve,nullptr,0,nullptr);
-    } catch(...) {}
-    if(!worker) {
-        host->log(host,CU_LOG_ERROR,"Cubase Bridge initialization failed (Win32 %lu)",GetLastError());
-        stop();return 2;
-    }
-    host->subscribe(host,onEvent,nullptr);
-    host->log(host,CU_LOG_INFO,"Cubase Bridge 2.2.0 ready, copy-scoped edits, logon-local pipe, pid=%lu",GetCurrentProcessId());
-    return 0;
+    }catch(...){return false;}
+    return worker!=nullptr;
 }
-extern "C" CU_EXPORT void CubaysModExit() {stop();host=nullptr;}
+bool subscribe(){return host->subscribe(host,onEvent,nullptr)>0;}
+void stop() noexcept {cleanup();host=nullptr;}
+}

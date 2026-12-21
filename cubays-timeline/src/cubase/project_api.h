@@ -1,5 +1,6 @@
 #pragma once
-#include "score_time.h"
+#include "../score_time.h"
+#include "touchpoints.h"
 // Host object contracts from Cubays 0.16.3 and Johann-Peter Hartmann's cubase-mcp
 // docs/internals.md, adapted for Windows Steinberg FUnknown. UI thread only.
 // Only typed project interfaces. Clients never supply any host pointer, interface or method.
@@ -51,21 +52,10 @@ template<class T=U> T* as(U* x,const GUID& g) {
 }
 template<int slot,class Ret,class... A>
 Ret method(void* self,A... a){
-    using Fn=Ret(*)(void*,A...);
-    auto addr=(*reinterpret_cast<void***>(self))[slot];
-    return reinterpret_cast<Fn>(addr)(self,a...);
-}
-inline bool match(const CuHost* h,void* p,const char* name,unsigned offset){
-    if(!p)return false;
-    // The four class identities live for the lifetime of the Cubase executable.
-    // Cubays resolves each from the image. Do that only once per bridge load.
-    static std::unordered_map<std::string,void*> tables;
-    auto& table=tables[std::string(name)+std::to_string(offset)];
-    if(!table)table=h->vtable(name,offset);
-    return table&& *reinterpret_cast<void**>(p)==table;
+    need(adapter::checkedSlot(self,slot),"unverified_interface");
+    return cubays::native::vcall<Ret>(self,slot,a...);
 }
 struct Root {
-    U* service=nullptr;
     IProject4* project=nullptr;
     PO* po=nullptr;
     U* host=nullptr;
@@ -73,30 +63,22 @@ struct Root {
 };
 Root rootFor(const CuHost* h){
     Root r{};
-    if(!h->hostVersion||strcmp(h->hostVersion,"16.0.5.174")||!h->resolve||!h->vtable)return r;
+    if(!adapter::api.timeline)return r;
     r.stage=1;
-    auto pp=static_cast<U**>(h->resolve("gProject"));
-    if(!pp||!match(h,*pp,".?AVMProject@Steinberg@@",0))return r;
-    r.service=*pp;r.stage=2;
-    auto base=*reinterpret_cast<unsigned char**>(reinterpret_cast<char*>(*pp)+0xf8);
-    if(!match(h,base,".?AVMRoot@Steinberg@@",0)||!match(h,base+0x98,".?AVMRoot@Steinberg@@",0x98))return r;
+    auto base=static_cast<unsigned char*>(adapter::projectIdentity());
+    if(!base)return r;
     r.stage=3;
-    r.project=reinterpret_cast<IProject4*>(base+0x98);
+    r.project=reinterpret_cast<IProject4*>(base+adapter::projectOffset);
     r.po=as<PO>(r.project,objectId);
     if(!r.po)return r;
     r.stage=4;
     if(dynamic_cast<void*>(r.po)!=base || dynamic_cast<void*>(r.project)!=base)return r;
-    if(!match(h,r.po,".?AVMRoot@Steinberg@@",(unsigned)(reinterpret_cast<char*>(r.po)-reinterpret_cast<char*>(base))))return r;
+    auto off=reinterpret_cast<unsigned char*>(r.po)-base;
+    if(off<0 || off>4096 || !CU_HOST_HAS_FN(h,vtable))return r;
+    auto expected=h->vtable(".?AVMRoot@Steinberg@@",static_cast<unsigned>(off));
+    if(!expected || cubays::native::safeVtable(r.po)!=expected)return r;
     r.stage=5;
-    if(!r.host){
-        wchar_t module[96]={};
-        swprintf_s(module,L"CubaysCore.%lu.dll",GetCurrentProcessId());
-        if(auto core=GetModuleHandleW(module)){
-            using Service=U*(*)();
-            auto get=reinterpret_cast<Service>(GetProcAddress(core,"LocalTimelineCoreService_v1"));
-            if(get)r.host=get();
-        }
-    }
+    r.host=static_cast<U*>(adapter::eventFactory());
     return r;
 }
 constexpr GUID tempoId{0x744BA1A4,0x81F4,0x4B37,{0xB0,0x70,0x29,0x29,0xFB,0x51,0x25,0x27}};

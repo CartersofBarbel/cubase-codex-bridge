@@ -5,7 +5,7 @@ struct LiveCurve {
     bool watched=false,quick=false,observed=false;
     bool managed=false,begun=false,originalRead=false,originalWrite=false;
     bool touchedWrite=false,restored=false,startSent=false,stopSent=false;
-    timeline::PO* project=nullptr;
+    void* project=nullptr;
     uint64_t start=0,last=0;
     uint32_t samples=0;
     const char* state="idle";
@@ -24,7 +24,7 @@ bool sameProject() noexcept {
 #ifdef BRIDGE_TESTING
     if(testTransport)return true;
 #endif
-    try {return live.project && timeline::rootFor(live.h).po==live.project;}
+    try {return live.project && adapter::projectIdentity()==live.project;}
     catch(...){return false;}
 }
 bool currentBar(CuInsertTopbarState& bar) noexcept {
@@ -114,6 +114,7 @@ void pumpCurve(){
            !bar.writeEnabled || !h->insertActive(p.instance)){finishCurve("stopped_write_off_or_insert_change");return;}
         live.observed|=bar.writeActive!=0;
     }
+    if(mapping(h,p.instance)!=p.identity){finishCurve("stopped_mapping_change");return;}
     if(live.managed){
         const auto s=transport();
         if((!s.valid && !(s.transition && !live.begun)) || s.recording || s.punch){
@@ -152,7 +153,7 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
         armed=h->trackQcHeader(t,"QCWriteAll",0,&w)==0 && w==1;
         p.instance=a.insert;p.parameter=a.paramId;p.source=a.target;p.label=a.name;
     }else{
-        if(!h->paramBeginEdit||!h->paramPerformEdit||!h->paramEndEdit||!CU_HOST_HAS_FN(h,insertTopbarState))return fail("unsupported_host");
+        if(!CU_HOST_HAS_FN(h,paramBeginEdit)||!CU_HOST_HAS_FN(h,paramPerformEdit)||!CU_HOST_HAS_FN(h,paramEndEdit)||!CU_HOST_HAS_FN(h,insertTopbarState))return fail("unsupported_host");
         if(h->insertCount(t)<(int)r.slot)return fail("empty_slot");
         auto i=h->insertAt(t,r.slot-1);CuParamInfo pi{};
         if(!i||!h->insertActive(i)||h->paramCount(i)<=(int)r.offset||h->paramInfo(i,r.offset,&pi)!=0||pi.id!=r.reserved)return fail("parameter_changed");
@@ -169,13 +170,15 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
     }
     out+=",\"source\":"+quote(p.source.c_str())+",\"parameter\":"+quote(p.label.c_str())+
         ",\"write_enabled\":"+flag(armed)+",\"time_base\":\"milliseconds_from_gesture_start\",\"duration_ms\":"+num(p.pts.p[r.limit-1].ms);
+    p.identity=mapping(h,p.instance);
+    if(p.identity.generation<0)return fail("parameter_changed");
     if(!plan){
         auto id=issue(p,false);
         if(id.empty())return fail("preview_queue_full");
         return out+",\"applied\":false,\"expires_seconds\":120,\"ticket\":"+quote(id.c_str())+"}";
     }
     if(!armed&&!managed)return fail("write_not_armed");
-    if(plan->instance!=p.instance||p.parameter!=plan->parameter||p.source!=plan->source||p.label!=plan->label||p.trackName!=plan->trackName)return fail("stale_preview");
+    if(plan->identity!=p.identity||plan->instance!=p.instance||p.parameter!=plan->parameter||p.source!=plan->source||p.label!=plan->label||p.trackName!=plan->trackName)return fail("stale_preview");
     if(CU_HOST_HAS_FN(h,undoInProgress)&&h->undoInProgress())return fail("undo_busy");
     if(running)return fail("automation_in_progress");
     live=LiveCurve{}; live.h=h;live.plan=p;live.track=t;live.quick=qc;
@@ -184,12 +187,12 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
         if(s.recording || s.punch)return fail("record_or_punch_active");
         if(bar.writeActive)return fail("already_writing");
         if(!canControl(h,s))return fail("transport_unavailable");
-        auto root=timeline::rootFor(h);
+        auto root=adapter::projectIdentity();
 #ifdef BRIDGE_TESTING
         if(!testTransport)
 #endif
-        if(root.stage!=5)return fail("no_project");
-        live.project=root.po;
+        if(!root)return fail("no_project");
+        live.project=root;
         live.managed=true;live.originalWrite=armed;live.originalRead=bar.readEnabled!=0;
     }
     live.watched=watch.held;watch.held=false;
@@ -212,6 +215,7 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
             if(!live.startSent){finishCurve("playback_refused");return fail("playback_refused");}
         }
     }
+    if(mapping(h,p.instance)!=p.identity){finishCurve("stopped_mapping_change");return fail("stale_preview");}
     if(!live.startSent && !beginGesture()){finishCurve("stopped_control_error");return fail("control_error");}
     if(clockSignal)SetEvent(clockSignal);
     return out+",\"auto_play_write\":"+flag(managed)+",\"start_sent\":"+flag(live.startSent)+

@@ -13,7 +13,11 @@
 #include <array>
 #include <optional>
 #include <atomic>
-#include "project_api.h"
+#ifdef BRIDGE_CLASSIC
+#include "cubase/project_api.h"
+#else
+#include "sdk_mode.h"
+#endif
 
 namespace cbread {
 #ifdef BRIDGE_TESTING
@@ -84,14 +88,57 @@ S plugin(const CuHost* h, CuInsert i, int slot) {
 }
 void append(S& a, const S& row) { if(!a.empty()) a+=","; a+=row; }
 #include "edits.inc"
-#include "commands.inc"
-#include "transport.inc"
+#ifdef BRIDGE_CLASSIC
+#include "cubase/commands.inc"
+#include "cubase/transport.inc"
+#else
+constexpr uint32_t commandCount=18;
+S actions(const CuHost*) {return R"({"ok":true,"actions":[],"adapter":"sdk_only"})";}
+S action(const CuHost*, const Request&, const std::optional<Plan>&, S, const char*){return fail("sdk_only");}
+struct TransportState {bool valid=false,playing=false,recording=false,punch=false,transition=false;};
+TransportState transport() noexcept {return {};}
+bool canControl(const CuHost*,const TransportState&) {return false;}
+bool changePlayback(const CuHost*,bool) noexcept {return false;}
+S transportInfo(const TransportState&) {return ",\"transport_known\":false";}
+#endif
 #include "automation.inc"
-#include "timeline.inc"
+#ifdef BRIDGE_CLASSIC
+#include "cubase/timeline.inc"
+#endif
 }
-void observeTransport(const CuHost* h){attachTransport(h);}
-void releaseTransport() noexcept {releaseValues(transportValues);}
-void projectChanged() noexcept {stopAutomation(); ids.clear(); directIds.clear(); edits.clear(); }
+bool prepareAdapter(const CuHost* h){
+    adapter::api=adapter::inspect(h);
+#ifdef BRIDGE_CLASSIC
+    if(!adapter::api.ready){
+        h->log(h,CU_LOG_ERROR,"Native adapter refused: %s",adapter::api.reason);
+        return false;
+    }
+#endif
+    return true;
+}
+void observeTransport(const CuHost* h){
+#ifdef BRIDGE_CLASSIC
+    attachTransport(h);
+#else
+    (void)h;
+#endif
+}
+void releaseTransport() noexcept {
+#ifdef BRIDGE_CLASSIC
+    releaseValues(transportValues);
+#endif
+}
+void parametersChanged() noexcept {
+    // The event is coalesced across inserts. Check the one the gesture owns.
+    // Other preview tickets compare their mapping when redeemed.
+    if(running && live.plan.instance && mapping(live.h,live.plan.instance)!=live.plan.identity)
+        finishCurve("stopped_mapping_change");
+}
+void projectChanged() noexcept {stopAutomation(); ids.clear(); edits.clear();
+#ifdef BRIDGE_CLASSIC
+    directIds.clear();
+#endif
+}
 bool isRunning() noexcept {return running.load();}
 void setSignal(void* e) noexcept {clockSignal=e;}
 void stopAutomation() noexcept {if(running)finishCurve("cancelled");}
@@ -153,19 +200,32 @@ S query(const CuHost* h,const Request& input,const Points& pts) {
     if(r.op==Actions)return actions(h);
     if(r.op==TimelineStatus){
         if(!inScope(h,folder,pathLen))return fail("copy_only");
+        if(!adapter::api.timeline)return fail(adapter::api.reason);
+#ifdef BRIDGE_CLASSIC
         return timeline::status(h);
+#else
+        return fail("sdk_only");
+#endif
     }
     if(r.op==TimelineTracks||r.op==TimelineDetail||r.op==PlanTimeline){
         if(!inScope(h,folder,pathLen))return fail("copy_only");
+        if(!adapter::api.timeline)return fail(adapter::api.reason);
         if(n==0)return fail("project_loading");
+#ifdef BRIDGE_CLASSIC
         return directQuery(h,r,plan,pts,input.op==TestTimeline);
+#else
+        return fail("sdk_only");
+#endif
     }
     if(r.op==PlanAction)return action(h,r,plan,output,folder);
     if (r.op==Status) {
         bool writable=inScope(h,folder,pathLen);
         return output+",\"cubase\":"+quote(h->hostVersion?h->hostVersion:"")+
-            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.2.0\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
-            flag(CU_HOST_HAS_FN(h,trackQcRead))+"}";
+            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.3.0\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
+            flag(CU_HOST_HAS_FN(h,trackQcRead))+
+            ",\"adapter\":"+quote(adapter::api.reason)+",\"timeline_supported\":"+flag(adapter::api.timeline)+
+            ",\"plugin_identity\":"+flag(CU_SVC_HAS_FN(CuPluginsApi,adapter::api.plugins,deviceIdOfInsert))+
+            ",\"native_commands\":"+flag(adapter::api.ready)+",\"transport_known\":"+flag(transport().valid)+"}";
     }
     std::vector<CuTrack> tracks(n);
     if(n && h->trackList(tracks.data(),n)!=n) return fail("list_changed");
@@ -232,6 +292,8 @@ S query(const CuHost* h,const Request& input,const Points& pts) {
     output+=",\"insert\":"+plugin(h,i,r.slot);
     int total=h->paramCount(i);
     if(total<=0)return output+",\"parameter_count\":0,\"parameters\":[],\"next_offset\":null,\"note\":\"No exposed parameters or no live controller\"}";
+    const auto identity=mapping(h,i);
+    if(identity.generation<0)return fail("parameter_changed");
     const int end=std::min((int)(r.offset+r.limit),total);
     S rows;
     for(int j=(int)r.offset;j<end;j++) {
@@ -252,7 +314,8 @@ S query(const CuHost* h,const Request& input,const Points& pts) {
         if(*p.shortTitle && strcmp(p.title,p.shortTitle)) row+=",\"short_name\":"+quote(p.shortTitle);
         append(rows,row+"}");
     }
-    return output+",\"parameter_count\":"+num(total)+",\"parameters\":["+rows+"],\"next_offset\":"+
+    if(mapping(h,i)!=identity)return fail("parameter_changed");
+    return output+",\"parameter_generation\":"+num(identity.generation)+",\"parameter_count\":"+num(total)+",\"parameters\":["+rows+"],\"next_offset\":"+
         (end<total?num(end):"null")+"}";
 }
 } // namespace cbread

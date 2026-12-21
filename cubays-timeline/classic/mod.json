@@ -1,0 +1,17 @@
+{
+  "id": "cubays_bridge",
+  "name": "Cubase Codex Bridge",
+  "author": "CartersofBarbel",
+  "version": "2.3.0",
+  "dll": "cubays_bridge.dll",
+  "cubase": [
+    "16.0.5.174"
+  ],
+  "description": {
+    "zh": "独立开发的实验版。16.0.5.174 时间线适配，仅在可信服务通过验证后启用。",
+    "en": "Independent experimental timeline adapter for 16.0.5.174. Requires trusted services."
+  },
+  "repo": "CartersofBarbel/cubase-codex-bridge",
+  "minCubays": "1.0.0",
+  "hotReload": false
+}

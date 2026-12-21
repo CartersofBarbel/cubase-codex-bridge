@@ -23,31 +23,19 @@ constexpr CommandSpec allowedCommands[]={
  {"velocity_down_10pct","Process Logical Preset","Transform Velocity -10%"}
 };
 constexpr uint32_t commandCount=static_cast<uint32_t>(std::size(allowedCommands));
-struct CommandApi { void* mainVt=nullptr; void* apiVt=nullptr; void* itemVt=nullptr; void* location=nullptr; };
-CommandApi commandApi{};
-bool prepareCommands(const CuHost* h) {
-    if(!h->hostVersion || strcmp(h->hostVersion,"16.0.5.174")!=0 || !h->resolve || !h->vtable) return false;
-    if(!commandApi.location) {
-        commandApi.location=h->resolve("gCommandManager");
-        if(!commandApi.location)return false;
-        commandApi.mainVt=h->vtable(".?AVGCommandManager@Steinberg@@",0);
-        commandApi.apiVt=h->vtable(".?AVGCommandManager@Steinberg@@",0x20);
-        commandApi.itemVt=h->vtable(".?AVGCommand@Steinberg@@",0);
-    }
-    return commandApi.mainVt && commandApi.apiVt && commandApi.itemVt;
-}
+bool prepareCommands(const CuHost*) {return adapter::api.ready;}
 struct ResolvedCommand {void* self; void* method; void* item;};
 bool lookup(const CommandSpec* c,ResolvedCommand* result) noexcept {
     __try {
-        auto object=*static_cast<unsigned char**>(commandApi.location);
-        if(!object || *reinterpret_cast<void**>(object)!=commandApi.mainVt)return false;
-        auto self=object+0x20;
+        auto object=*static_cast<unsigned char**>(adapter::api.manager);
+        if(!object || *reinterpret_cast<void**>(object)!=adapter::api.managerVt)return false;
+        auto self=object+adapter::commandOffset;
         auto table=*reinterpret_cast<void***>(self);
-        if(table!=commandApi.apiVt || !table[3] || !table[5])return false;
+        if(table!=adapter::api.commandsVt || !adapter::checkedSlot(self,adapter::findCommand) || !adapter::checkedSlot(self,adapter::runCommand))return false;
         using Find=void* (*)(void*,const char*,const char*);
-        void* item=reinterpret_cast<Find>(table[3])(self,c->group,c->name);
-        if(!item || *static_cast<void**>(item)!=commandApi.itemVt)return false;
-        *result={self,table[5],item};
+        void* item=reinterpret_cast<Find>(table[adapter::findCommand])(self,c->group,c->name);
+        if(!item || *static_cast<void**>(item)!=adapter::api.commandVt)return false;
+        *result={self,table[adapter::runCommand],item};
         return true;
     } __except(EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
@@ -64,7 +52,7 @@ S action(const CuHost* h, const Request& r, const std::optional<Plan>& pendingPl
     const auto& spec=allowedCommands[r.slot-1]; ResolvedCommand rc{};
     if(!lookup(&spec,&rc))return fail("action_unavailable");
     if(r.slot==1) {
-        for(const auto& e:fs::directory_iterator(fs::u8path(folder))) {
+        for(const auto& e:fs::directory_iterator(utf8Path(folder))) {
             const auto ext=e.path().extension().wstring();
             if(!_wcsicmp(ext.c_str(),L".mid") || !_wcsicmp(ext.c_str(),L".midi"))return fail("existing_midi_preserved");
         }

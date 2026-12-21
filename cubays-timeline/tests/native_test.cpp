@@ -1,5 +1,6 @@
 #include <windows.h>
 #include "../src/model.h"
+#include "../src/cubase/touchpoints.h"
 #include "../src/score_time.h"
 #include <iostream>
 #include <cstdio>
@@ -20,6 +21,16 @@ std::string testFolder;
 bool armed=false;
 bool reading=false,denyArm=false,busyWriting=false;
 int began=0,ended=0,writes=0;
+int generation=1;
+CuDeviceId device=7;
+CuInternalsApi internals{};
+CuPluginsApi plugins{};
+const void* fixtureService(const CuHost*,const char* name,uint32_t version){
+    if(version!=1)return nullptr;
+    if(!strcmp(name,CU_SVC_INTERNALS_NAME))return &internals;
+    if(!strcmp(name,CU_SVC_PLUGINS_NAME))return &plugins;
+    return nullptr;
+}
 double value=0.25;
 void check(bool ok, int line) { ++checks; if(!ok) throw std::runtime_error("check "+std::to_string(checks)+" at line "+std::to_string(line)); }
 #define expect(x) check((x),__LINE__)
@@ -37,7 +48,7 @@ CuHost fixture() {
     h.insertBypassed=[](CuInsert){return 0;};
     h.insertActive=[](CuInsert){return 1;};
     h.paramCount=[](CuInsert){return 35;};
-    h.paramInfo=[](CuInsert,int n,CuParamInfo*p){p->id=200+n;snprintf(p->title,sizeof p->title,"Gain %d",n);return n==33?-1:0;};
+    h.paramInfo=[](CuInsert,int n,CuParamInfo*p){if(!p&&n==CU_PARAM_GENERATION)return generation;p->id=200+n;snprintf(p->title,sizeof p->title,"Gain %d",n);return n==33?-1:0;};
     h.paramGet=[](CuInsert,uint32_t id)->double{return id==234?NAN:0.25;};
     h.paramToString=[](CuInsert,uint32_t,double,char*b,int n){return snprintf(b,n,"-6.0 dB");};
     return h;
@@ -56,6 +67,22 @@ int wmain(int argc, wchar_t** argv) try {
         H.log=[](const CuHost*,CuLogLevel,const char*,...){};
         H.subscribe=[](const CuHost*,CuEventFn,void*){return 1;};
         H.postToUi=[](const CuHost*,void(*fn)(void*),void*ctx){fn(ctx);};
+        // Emulate a 1.2.1 service registry on the SDK-only DLL. Every
+        // attempt to resolve a private symbol would violate this build.
+        H.hostVersion="16.0.10.208";
+        H.service=fixtureService;
+        plugins.abiVersion=1;plugins.structSize=sizeof plugins;
+        plugins.deviceIdOfInsert=[](CuInsert){return device;};
+        H.resolve=[](const char*)->void*{std::abort();};
+        H.vtable=[](const char*,uint32_t)->void*{std::abort();};
+        auto watch=H.trackWatch;
+        H.trackWatch=nullptr;
+        expect(start(&H)!=0);stop();stop();
+        H.trackWatch=watch;
+        H.subscribe=[](const CuHost*,CuEventFn,void*){return 0;};
+        expect(start(&H)!=0);stop();
+        H.subscribe=[](const CuHost*,CuEventFn,void*){return 1;};
+        expect(start(&H)==0);stop();stop();
         expect(start(&H)==0);
         std::cout<<"READY"<<std::endl;
         std::string line;
@@ -97,11 +124,13 @@ int wmain(int argc, wchar_t** argv) try {
     auto target=root/"test.cpr";
     auto utf8=[](const fs::path& path){auto x=path.u8string();return std::string(x.begin(),x.end());};
     std::ofstream(target).close();
-    std::ofstream(root/"write-target.txt",std::ios::binary)<<utf8(target);
-    testFolder=utf8(root);H.modDir=root.c_str();
+    auto mod=root/"mods"/"cubays_bridge",settings=root/"settings"/"cubays_bridge";
+    fs::create_directories(mod);fs::create_directories(settings);
+    std::ofstream(mod/"write-target.txt",std::ios::binary)<<utf8(target);
+    testFolder=utf8(root);H.modDir=mod.c_str();
     hideSecond=failWatch=false;
     H.projectDir=[](char*p,int cap){return snprintf(p,cap,"%s",testFolder.c_str());};
-    H.paramInfo=[](CuInsert,int n,CuParamInfo*p){p->id=200+n;p->flags=1;snprintf(p->title,sizeof p->title,"Gain %d",n);return 0;};
+    H.paramInfo=[](CuInsert,int n,CuParamInfo*p){if(n==CU_PARAM_GENERATION&&!p)return generation;p->id=200+n;p->flags=1;snprintf(p->title,sizeof p->title,"Gain %d",n);return 0;};
     H.paramGet=[](CuInsert,uint32_t){return value;};
     H.insertTopbarState=[](CuInsert,CuInsertTopbarState* b){b->hasAutomation=1;b->writeEnabled=armed;b->writeActive=armed;return 0;};
     H.paramBeginEdit=[](CuInsert,uint32_t){++began;};
@@ -119,6 +148,8 @@ int wmain(int argc, wchar_t** argv) try {
         auto k=s.find(prefix);if(k==s.npos)throw std::runtime_error("no fixture ticket: "+s);
         return std::stoull(s.substr(k+prefix.size(),16),nullptr,16);
     };
+    expect(request(Status).find("\"read_only\":true")!=std::string::npos);
+    std::ofstream(settings/"write-target.txt",std::ios::binary)<<utf8(target);
     auto key=id(request(Tracks,0,0,1,1));
     expect(request(Status).find("\"read_only\":false")!=s.npos);
     auto p=ticket(query(&H,{magic,PlanParam,key,3,0,350000000,200}),"\"ticket\":\"e");
@@ -189,11 +220,57 @@ int wmain(int argc, wchar_t** argv) try {
     tr={};tr.failStop=true;managed();pump();stopAutomation();
     expect(tr.playing && tr.stops==1 && !armed && !reading && !isRunning());
     expect(request(CurveState).find("\"stop_sent\":false")!=s.npos);
+    // Exercise both 1.x services and older/truncated host tables, no DAW.
+    H.hostVersion="16.0.5.174";
+    expect(!adapter::inspect(&H).ready);
+    H.service=fixtureService;
+    internals.abiVersion=1;internals.structSize=CU_SERVICE_HEADER_SIZE;
+    expect(!adapter::inspect(&H).ready);
+    internals.structSize=sizeof internals;
+    internals.safeCopy=[](const void*,void*,size_t){return 0;};
+    internals.vtableSlot=[](const void*,uint32_t,void**){return 0;};
+    internals.symbolsTrusted=[](){return 0;};
+    H.resolve=[](const char*)->void*{return &tracks[0];};
+    H.vtable=[](const char*,uint32_t)->void*{return &tracks[1];};
+    expect(!adapter::inspect(&H).ready);
+    internals.symbolsTrusted=[](){return 1;};
+    plugins.abiVersion=1;plugins.structSize=sizeof plugins;
+    plugins.deviceIdOfInsert=[](CuInsert){return device;};
+    H.hostVersion="16.0.10.208";
+    auto modern=adapter::inspect(&H);
+    expect(!modern.ready && !modern.timeline);
+    adapter::api=modern;
+    expect(request(TimelineStatus).find("unsupported_build")!=s.npos);
+    H.hostVersion="16.0.5.174";
+    expect(adapter::inspect(&H).timeline);
+    H.hostVersion="16.0.10.209";
+    expect(!adapter::inspect(&H).ready);
+    H.hostVersion="16.0.5.174";
+    adapter::api=adapter::inspect(&H);
+    H.structSize=offsetof(CuHost,service);
+    expect(!adapter::inspect(&H).ready);
+    H.structSize=sizeof H;
+    auto old=ticket(query(&H,{magic,PlanParam,key,3,0,350000000,200}),"\"ticket\":\"e");
+    const auto priorWrites=writes;
+    ++generation;
+    expect(request(Apply,old).find("stale_preview")!=s.npos && writes==priorWrites);
+    auto stale=ticket(preview());++device;
+    expect(request(ApplyManagedCurve,stale).find("stale_preview")!=s.npos && !armed);
+    tr={};managed();pump();expect(isRunning()&&armed);
+    parametersChanged();expect(isRunning());
+    ++generation;parametersChanged();
+    expect(!isRunning()&&!armed&&!reading&&began==ended&&watchCount==0&&!tr.playing);
+    expect(request(CurveState).find("stopped_mapping_change")!=s.npos);
+    tr={};managed();pump();++device;pump();
+    expect(!isRunning()&&!armed&&!reading&&began==ended&&watchCount==0);
+    adapter::api={};H.service=nullptr;
     testTransport=nullptr;armed=true;
     apply(ticket(preview()));projectChanged();expect(!isRunning() && began==ended && watchCount==0);
     std::ofstream(root/"another.cpr").close();
     expect(request(Status).find("\"read_only\":true")!=s.npos);
-    fs::remove(root/"another.cpr");fs::remove(target);fs::remove(root/"write-target.txt");fs::remove(root);
+    fs::remove(root/"another.cpr");fs::remove(target);fs::remove(mod/"write-target.txt");
+    fs::remove(settings/"write-target.txt");fs::remove(mod);fs::remove(settings);
+    fs::remove(mod.parent_path());fs::remove(settings.parent_path());fs::remove(root);
     std::cout<<"Native checks with gated writes and automation: "<<checks<<" passed\n";
     timeline::Clock map;
     map.tempo={{0.,120.},{4.,60.}};map.sig={{0.,4,4},{4.,3,4}};
