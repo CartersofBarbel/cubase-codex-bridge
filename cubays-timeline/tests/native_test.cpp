@@ -1,4 +1,5 @@
 #include <windows.h>
+#include <cubays/service_project.h>
 #include "../src/model.h"
 #include "../src/panel.h"
 #include "../src/cubase/touchpoints.h"
@@ -28,8 +29,12 @@ int generation=1;
 CuDeviceId device=7;
 CuInternalsApi internals{};
 CuPluginsApi plugins{};
+CuProjectApi project{};
+uint64_t revision=1;
+int fileResult=CU_PROJECT_OK;
 const void* fixtureService(const CuHost*,const char* name,uint32_t version){
     if(version!=1)return nullptr;
+    if(!strcmp(name,CU_SVC_PROJECT_NAME) && project.structSize)return &project;
     if(!strcmp(name,CU_SVC_INTERNALS_NAME))return &internals;
     if(!strcmp(name,CU_SVC_PLUGINS_NAME))return &plugins;
     return nullptr;
@@ -170,6 +175,30 @@ int wmain(int argc, wchar_t** argv) try {
     std::ofstream(settings/"write-target.txt",std::ios::binary)<<utf8(target);
     auto key=id(request(Tracks,0,0,1,1));
     expect(request(Status).find("\"read_only\":false")!=s.npos);
+    // A present service must never degrade to a folder match. A save
+    // between preview and commit invalidates both the pipe and canvas ticket.
+    H.service=fixtureService;
+    project.abiVersion=1;project.structSize=sizeof project;
+    expect(request(Status).find("\"read_only\":true")!=s.npos);
+    project.snapshot=[](const CuHost*,CuProjectSnapshot*out){
+        expect(out && out->structSize==sizeof *out);
+        out->activation=7;out->revision=revision;
+        return int(CU_PROJECT_OK);
+    };
+    project.matches=[](const CuHost*,const CuProjectSnapshot*in,const char*file){
+        expect(in->activation==7 && in->revision==revision && file && std::string(file)==testFolder+"\\test.cpr");
+        return fileResult;
+    };
+    fileResult=CU_PROJECT_DIFFERENT;
+    expect(request(Status).find("\"read_only\":true")!=s.npos);
+    fileResult=CU_PROJECT_BUSY;
+    expect(request(Status).find("\"read_only\":true")!=s.npos);
+    fileResult=CU_PROJECT_OK;
+    expect(request(Status).find("\"file_verified\":true")!=s.npos);
+    auto beforeSave=ticket(query(&H,{magic,PlanParam,key,3,0,350000000,200}),"\"ticket\":\"e");
+    ++revision;
+    expect(request(Apply,beforeSave).find("stale_preview")!=s.npos && writes==0);
+    H.service=nullptr;project={};
     auto p=ticket(query(&H,{magic,PlanParam,key,3,0,350000000,200}),"\"ticket\":\"e");
     auto applied=request(Apply,p);
     expect(value==0.35 && began==1 && ended==1);

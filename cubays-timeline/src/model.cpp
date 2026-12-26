@@ -14,6 +14,7 @@
 #include <array>
 #include <optional>
 #include <atomic>
+#include <cubays/service_project.h>
 #ifdef BRIDGE_CLASSIC
 #include "cubase/project_api.h"
 #else
@@ -208,7 +209,9 @@ static S execute(const CuHost* h,const Request& input,const Points& pts) {
         ((pathLen>0 && pathLen<(int)sizeof folder)?quote(folder):"null");
     const bool editing=(r.op==PlanParam || r.op==PlanQuick);
     const bool curve=r.op==PlanCurve || r.op==PlanQcCurve;
-    if((editing || curve || r.op==PlanAction || r.op==Actions) && !inScope(h,folder,pathLen))return fail("copy_only");
+    CuProjectSnapshot file{};
+    if((editing || curve || r.op==PlanAction || r.op==Actions) && !inScope(h,folder,pathLen,&file))return fail("copy_only");
+    if((editing || curve) && plan && !sameProof(plan->file,file))return fail("stale_preview");
     if(r.op==Actions)return actions(h);
     if(r.op==TimelineStatus){
         if(!inScope(h,folder,pathLen))return fail("copy_only");
@@ -231,9 +234,12 @@ static S execute(const CuHost* h,const Request& input,const Points& pts) {
     }
     if(r.op==PlanAction)return action(h,r,plan,output,folder);
     if (r.op==Status) {
-        bool writable=inScope(h,folder,pathLen);
+        bool writable=inScope(h,folder,pathLen,&file);
+        output+=",\"file_verified\":"+flag(writable && file.revision)+
+            ",\"project_service\":"+flag(cuGetProjectApi(h)!=nullptr)+
+            ",\"project_activation\":"+num(file.activation)+",\"file_revision\":"+num(file.revision);
         return output+",\"cubase\":"+quote(h->hostVersion?h->hostVersion:"")+
-            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.5.1\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
+            ",\"cubays_api\":"+num(h->apiVersion)+",\"bridge\":\"2.6.0\",\"read_only\":"+flag(!writable)+",\"quick_controls\":"+
             flag(CU_HOST_HAS_FN(h,trackQcRead))+
             ",\"canvas\":"+flag(bridgePanel::registered())+",\"adapter\":"+quote(adapter::api.reason)+",\"timeline_supported\":"+flag(adapter::api.timeline)+
             ",\"plugin_identity\":"+flag(CU_SVC_HAS_FN(CuPluginsApi,adapter::api.plugins,deviceIdOfInsert))+
@@ -271,7 +277,7 @@ static S execute(const CuHost* h,const Request& input,const Points& pts) {
         watch.held=true;
     }
     if(editing || curve) {
-        S result=editing?edit(h,t,r,plan,output):prepareCurve(h,t,r,plan,pts,watch,output,managed,autoWrite);
+        S result=editing?edit(h,t,r,plan,output,file):prepareCurve(h,t,r,plan,pts,watch,output,managed,autoWrite,file);
         if(plan && !result.starts_with("{\"ok\":true"))record(Activity::Refused,*plan);
         return result;
     }

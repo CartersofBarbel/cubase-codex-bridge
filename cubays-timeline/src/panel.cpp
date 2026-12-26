@@ -94,7 +94,8 @@ struct Ink {
             bool seen=p.lastRequest && now-p.lastRequest<15000;
             point(172,22,3,offline?muted:accent);
             label({183,0,w-413,44},offline?tr("离线预览","Offline preview"):
-                seen?tr("刚收到请求","Recent request"):tr("本机桥接就绪","Local bridge ready"),muted);
+                seen?tr("刚收到请求","Recent request"):
+                (p.projectService && v.allowed)?tr("已核对工程文件","Project file verified"):tr("本机桥接就绪","Local bridge ready"),muted);
         }
         if(w>=260){
             const auto col=v.allowed?accent:amber;

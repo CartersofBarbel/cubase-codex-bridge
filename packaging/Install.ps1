@@ -10,9 +10,9 @@ $root=Join-Path $env:APPDATA 'Cubays'
 $bakRoot=Join-Path $env:LOCALAPPDATA 'Cubays\BridgeBackups'
 $mod='mods\cubays_bridge'
 $dll='runtime\CubaysCore.dll'
-$files=@('client\local_events.py','client\return_midi.py','client\timeline.py','client\cubays_mcp.py','cubays_bridge.dll','README.md','README.en.md','CHANGELOG.md','CHANGELOG.zh-CN.md','mod.json')
+$files=@('client\cunductor.py','client\local_events.py','client\return_midi.py','client\timeline.py','client\cubays_mcp.py','cubays_bridge.dll','README.md','README.en.md','CHANGELOG.md','CHANGELOG.zh-CN.md','mod.json')
 $destinations=@($files | ForEach-Object {Join-Path $mod $_})
-$package=Join-Path $PSScriptRoot 'cubays_bridge-2.5.1.zip'
+$package=Join-Path $PSScriptRoot 'cubays_bridge-2.6.0.zip'
 $zipHash='__MOD_HASH__'
 $legacy="$root\$mod\write-target.txt"
 $policy="$root\settings\cubays_bridge\write-target.txt"
@@ -45,13 +45,13 @@ if(!$core){
     )){throw 'Unrecognized legacy Cubays core. No files changed.'}
     $core='0.16.3'
 }
-if(!$Restore -and $core -notin @('0.16.3','1.0.0','1.2.0','1.2.1')){throw "Untested Cubays $core. No files changed."}
+if(!$Restore -and $core -notin @('0.16.3','1.0.0','1.2.0','1.2.1','1.3.0')){throw "Untested Cubays $core. No files changed."}
 Write-Output "Cubays $core will stay in place. Check the host build in the compatibility table."
 $m=$null
 $meta="$root\$mod\mod.json"
 if(Test-Path -LiteralPath $meta){
     $m=Get-Content -Raw -LiteralPath $meta -Encoding UTF8 | ConvertFrom-Json
-    if($m.id -ne 'cubays_bridge' -or $m.version -notin @('1.0.0','2.0.0','2.1.0','2.2.0','2.2.1','2.3.0','2.4.0','2.4.1','2.5.0','2.5.1')){throw 'Unexpected bridge version.'}
+    if($m.id -ne 'cubays_bridge' -or $m.version -notin @('1.0.0','2.0.0','2.1.0','2.2.0','2.2.1','2.3.0','2.4.0','2.4.1','2.5.0','2.5.1','2.6.0')){throw 'Unexpected bridge version.'}
 }elseif(@($destinations | Where-Object {Test-Path -LiteralPath "$root\$_"}).Count){
     throw 'Unidentified files already exist in the bridge folder.'
 }
@@ -142,6 +142,6 @@ try{
     }
     throw
 }
-Write-Output 'Installed Cubase Bridge 2.5.1. New installations start read-only.'
+Write-Output 'Installed Cubase Bridge 2.6.0. New installations start read-only.'
 Write-Output "Backup: $backup"
 Write-Output "Restore with: .\Install.ps1 -Restore ""$backup"""

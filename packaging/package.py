@@ -1,5 +1,5 @@
 """Build the public binary bundle. Example from repo root after the standard SDK build:
-python -I -B packaging/package.py cubays-timeline/dist/cubays_bridge-2.5.1.zip release
+python -I -B packaging/package.py cubays-timeline/dist/cubays_bridge-2.6.0.zip release
 """
 import hashlib, shutil, sys, zipfile, json
 from pathlib import Path
@@ -13,7 +13,7 @@ def dll(data):
     for _ in data.split(b'RSDS')[1:]:
         path=_[20:].split(b'\0')[0]
         if b'.pdb' in path and (b'\\' in path or b'/' in path):raise ValueError('Use /PDBALTPATH to remove private paths')
-mods=['cubays_bridge.dll','CHANGELOG.md','CHANGELOG.zh-CN.md','mod.json','README.md','README.en.md','client/cubays_mcp.py','client/local_events.py','client/timeline.py','client/return_midi.py']
+mods=['cubays_bridge.dll','CHANGELOG.md','CHANGELOG.zh-CN.md','mod.json','README.md','README.en.md','client/cubays_mcp.py','client/cunductor.py','client/local_events.py','client/timeline.py','client/return_midi.py']
 with zipfile.ZipFile(mod) as z:
     files=[n for n in z.namelist() if not n.endswith('/')]
     if sorted(files)!=sorted('cubays_bridge/'+n for n in mods) or z.testzip():raise ValueError('Unexpected mod payload')

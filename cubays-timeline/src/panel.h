@@ -13,7 +13,7 @@ struct Panel {
     std::array<Entry,8> recent{};
     int count=0, pending=0, index=0;
     uint64_t lastRequest=0, ticket=0, serial=0;
-    bool running=false, curve=false, quick=false, selected=false, autoWrite=false;
+    bool projectService=false, running=false, curve=false, quick=false, selected=false, autoWrite=false;
     uint32_t slot=0, remaining=0, progress=0, size=0;
     std::array<Point,32> points{};
     std::string track, source, label, before, after;

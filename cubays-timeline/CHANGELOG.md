@@ -1,5 +1,11 @@
 # Changes
 
+## 2.6.0 - 2026-12-26 · Preview
+
+- Keep the mixer, local MIDI tools and Lower Zone. Optionally use the official Cunductor 0.7.0 helper for project tracks, part summaries, parameters, transport, timeline automation and MIDI part edits.
+- Verify the target file with Cubays 1.3 and expire previews on save or project change. Limit official edits to a verified copy. Preserve the local approval round.
+- Host testing covers reads and previews. The new commit path has synthetic tests only. No audio or raw MIDI tools.
+
 ## 2.5.1 - 2026-12-21 · Preview
 
 - Check Read before arming Write. Restore it if Write fails. Capture switch values at activity loss, plus elapsed time and the largest UI callback gap.

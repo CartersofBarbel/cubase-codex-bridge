@@ -22,7 +22,7 @@ target_link_options(cubays_bridge PRIVATE /guard:cf)
 set(stage "${CUBAYS_MODS_DIST}/cubays_bridge")
 add_custom_target(bridge-client
   COMMAND ${CMAKE_COMMAND} -E make_directory "${stage}/client"
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/client/cubays_mcp.py" "${CMAKE_CURRENT_SOURCE_DIR}/client/local_events.py" "${CMAKE_CURRENT_SOURCE_DIR}/client/timeline.py" "${CMAKE_CURRENT_SOURCE_DIR}/client/return_midi.py" "${stage}/client/")
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/client/cubays_mcp.py" "${CMAKE_CURRENT_SOURCE_DIR}/client/cunductor.py" "${CMAKE_CURRENT_SOURCE_DIR}/client/local_events.py" "${CMAKE_CURRENT_SOURCE_DIR}/client/timeline.py" "${CMAKE_CURRENT_SOURCE_DIR}/client/return_midi.py" "${stage}/client/")
 if(BRIDGE_CLASSIC)
   add_custom_command(TARGET bridge-client POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/classic/README.md" "${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.md" "${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.zh-CN.md" "${stage}/")

@@ -127,7 +127,8 @@ void pumpCurve(){
     if(live.begun && now>=live.last)live.maxTickGap=std::max(live.maxTickGap,now-live.last);
     if(now-live.last>350){finishCurve("stopped_ui_delay");return;}
     char folder[4096]={};int len=h->projectDir(folder,sizeof folder);
-    if(!inScope(h,folder,len) || (live.managed && !sameProject())){finishCurve("stopped_project_change");return;}
+    CuProjectSnapshot active{};
+    if(!inScope(h,folder,len,&active) || !sameProof(active,live.plan.file) || (live.managed && !sameProject())){finishCurve("stopped_project_change");return;}
     CuTrackInfo info{};info.structSize=sizeof info;
     if(!h->trackInfo(live.track,&info)||!(info.flags&CU_TRACK_ENABLED) ||
        (CU_HOST_HAS_FN(h,undoInProgress)&&h->undoInProgress())){
@@ -187,7 +188,7 @@ void pumpCurve(){
     if(!running || ms<p.pts.p[r.limit-1].ms)return;
     finishCurve(live.autoWrite&&!live.observed?"write_activity_missing":"gesture_completed");
 }
-S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& plan,const Points& incoming,ScopedWatch& watch,S out,bool managed,bool autoWrite){
+S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& plan,const Points& incoming,ScopedWatch& watch,S out,bool managed,bool autoWrite,const CuProjectSnapshot& file){
     Plan p;p.req=r;p.pts=plan?plan->pts:incoming;
     char nameNow[1024]={};h->trackName(t,nameNow,sizeof nameNow);nameNow[sizeof nameNow-1]=0;p.trackName=nameNow;
     for(unsigned j=0;j<r.limit;j++){
@@ -230,6 +231,7 @@ S prepareCurve(const CuHost* h,CuTrack t,const Request& r,const std::optional<Pl
     }
     out+=",\"source\":"+quote(p.source.c_str())+",\"parameter\":"+quote(p.label.c_str())+
         ",\"write_enabled\":"+flag(armed)+",\"time_base\":\"milliseconds_from_gesture_start\",\"duration_ms\":"+num(p.pts.p[r.limit-1].ms);
+    p.file=file;
     p.identity=mapping(h,p.instance);
     if(p.identity.generation<0)return fail("parameter_changed");
     p.canArm=p.canArm && p.identity.generation>0 && p.identity.device!=0;

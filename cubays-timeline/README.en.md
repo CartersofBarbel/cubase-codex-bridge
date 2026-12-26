@@ -1,10 +1,23 @@
-# Cubase Bridge 2.5.1 · SDK mixer · Preview
+# Cubase Bridge 2.6.0 · Cunductor · Preview
 
 **English** · [简体中文](README.md) · [Quick start](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/README.en.md)
 
-> **New in 2.5.1**　Auto W checks Read before enabling Write. Live tests reproduced 20 s and 30 s curves within one session. Long takes remain experimental. Check the lane before saving.
+> **2.6.0 Preview** · Keep the 21 existing tools and Lower Zone. Add 11 tools for the official local helper. Without Cunductor the mixer and local MIDI tools still work.
 
-Independent community mod. Start with `cubase_status`. The SDK build reports `adapter=sdk_only`, `native_commands=false` and `timeline_supported=false`. The 21 MCP tools include availability checks. A designated copy is required for edits. Unavailable native timeline operations are omitted from the MCP list. Keep 2.2 on its original runtime if you need automatic transport or direct event edits.
+Start with `cubase_status`. The SDK mixer and optional Cunductor run side by side. Check `timeline_supported` before using the project tree. The two providers have separate write permissions.
+
+## Using Cunductor
+
+Install [Cubays 1.3.0-pre.11](https://github.com/Cubays/cubays/releases/tag/v1.3.0-pre.11) and [Cunductor 0.7.0](https://github.com/Cubays/cubays-cunductor/releases/tag/v0.7.0) separately for Cubase 16.0.10.208. Both are pre-releases. Install Cunductor next to cubays_bridge in Mods. The bridge checks the Windows helper's SHA-256. One `cubays` MCP registration is enough. Registering the raw helper independently bypasses these filters.
+
+1. Open Codex Bridge in the Lower Zone and Cunductor in the Right Zone. Check `cubase_cunductor_status` for sharing, transport and the permission mode. Use `cubase_timeline_status` on the verified copy. Cunductor starts read-only and checks its own permissions.
+2. Try “Find my piano inserts in the full project tree and summarize the MIDI parts.” `cubase_timeline_tracks` covers hidden tracks and closed folders. Use its t- IDs for tracks, p- IDs with `cubase_timeline_plugin` and m- IDs from `cubase_timeline_detail` for MIDI parts. Mixer IDs belong to a separate namespace.
+3. Try “Preview a parameter fade from 0.4 to 0.3 over bars 9 through 12, returning to the previous value at bar 13.” `cubase_preview_timeline_automation` uses one-based bars and fractional beats. Plug-in values use 0 to 1, audio volume uses dB and pan uses −100 to 100. The edit replaces points in the span and may enable Read. Playback and Write are unnecessary. Choose `after=back` for the previous value or `stay` to hold the final value. Keep a backup.
+4. `cubase_preview_midi_part` moves, copies, splits, mutes or unmutes one unlocked part. Use the local MIDI tools below for guitar articulations. `cubase_song_summary` returns initial tempo, meter and marker counts.
+5. After explicit approval in Codex, send the single-use ticket to `cubase_apply_edit` within 120 seconds. If `needs_approval` is true, click **Allow this round** in Cunductor, then tell Codex to continue. The bridge rechecks the copy and uses `resume_ticket` to continue the same task. Preview again after expiry or a project change. For uncertain outcomes check `cubase_cunductor_task_status`. Never resubmit blindly. `cubase_cunductor_task_stop` leaves completed steps intact. Review and save in Cubase.
+6. Use `cubase_preview_transport` to preview starting from the cursor, playing a bar range once or stopping. Confirm before committing. **Stop edit** in the Lower Zone only stops a live gesture. Cunductor approvals and tasks appear in the Right Zone.
+
+Live host checks cover reads and previews. New commits and round permissions have synthetic coverage only. Persistence remains untested. The adapter requests MIDI part counts only and omits raw notes, audio, arbitrary commands and task forwarding.
 
 ## Review in Cubase
 
@@ -28,7 +41,7 @@ Activity keeps the last eight parameter actions in memory and clears on project 
 ## Timed gestures
 
 1. Preview a continuous, automatable parameter with `cubase_preview_automation`. Supply 2–32 normalized points starting at 0 ms, at least 40 ms apart, up to 30 s. Time starts at the first gesture, independent of project position.
-2. Review the target, curve and initial R/W. Obtain approval for the take. Arrange playback separately and confirm it has started. The SDK has no transport control. Leave recording and punch off. Omit `auto_play_write`.
+2. Review the target, curve and initial R/W. Obtain approval. Confirm playback separately with Cunductor if installed. Keep recording and punch off. Omit `auto_play_write`.
 3. If `auto_write_available=true`, call `cubase_apply_edit` once with the preview ticket, `confirm_live_curve=true` and `auto_write=true`. The bridge enables W only if needed. If unavailable or using `cubase_preview_qc_automation`, arm W manually before preview and omit `auto_write`.
 4. Poll `cubase_automation_status`. If Auto W reports `write_activity_missing` or `stopped_write_inactive`, stop playback and check for a partial take. Never retry automatically. Cancel with `cubase_stop_automation`. Completion and cancellation both attempt to restore owned changes, W first, then R. An existing W stays on. A manual disarm takes priority. Check the switches yourself if `switches_restored=false`. A device or mapping change requires a new preview.
 5. Stop playback separately. `gesture_completed` and `host_write_active_seen` cannot establish that the curve was saved. Verify the lane or reopen the saved copy and replay with R on and W off. `timeline_verified` stays false.
@@ -64,7 +77,7 @@ The default mappings follow section 2.2 of the Ample Sound AGTC, AGLP, and AGSC 
 - The named pipe accepts connections from the same Windows logon session. The bridge and Python client do not open a network listener, capture audio, or upload MIDI files or raw note streams. During a take, Cubase plays through the current outputs. The calling client can receive project paths, track names, plug-in displays, aggregate results, and your instructions. Keep raw MIDI and screenshots out of chats and public issues.
 - Starting Codex outside your project folder can reduce accidental access. Other programs and separately authorized file tools have their own permissions. Personal ChatGPT users can turn off **Improve the model for everyone** in Data Controls. See [Codex data use](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) and [Data Controls](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt).
 - The write policy is a single absolute CPR path in `%APPDATA%\Cubays\settings\cubays_bridge\write-target.txt`, encoded as UTF-8 without a BOM. The release omits this file. MCP tools cannot change it. Without an approved target, the bridge allows basic read-only queries.
-- Cubays reports the project directory. The bridge cannot independently identify the exact open file. Keep **one CPR copy in a dedicated folder**. Extra CPR, BAK, or NPR files at the top level, linked paths, and path mismatches can block writes. Never open another project in that folder.
+- With Cubays 1.3 the bridge verifies the active file and its revision. A mismatch or failed proof blocks writes. Older SDKs only identify the directory. Keep a single CPR copy in an isolated directory for setup, local MIDI and legacy use. Avoid extra CPR, BAK, NPR and linked files.
 - To disable writes, stop any active gesture, run `.\Set-WriteTarget.ps1 -ReadOnly` in the extracted Windows package, and check for `read_only=true`. To disable the bridge entirely, turn off Cubase Bridge in Cubays under **Mods**.
 
 ## Installation and recovery
@@ -73,7 +86,7 @@ Use the scripts in the full bundle. The installer backs up bridge files and leav
 
 ## Build and test
 
-The default target uses the 1.2.1 SDK. The separate BRIDGE_CLASSIC development build is pinned to 16.0.5.174 and requires trusted internals. Neither its DLL nor the experimental provider is shipped in the SDK package.
+The build supports the bundled SDK with the optional 1.3 project service. The separate BRIDGE_CLASSIC development build is pinned to 16.0.5.174 and requires trusted internals. Neither its DLL nor the experimental provider is shipped in the SDK package.
 
 ```text
 cmake -S cubays-timeline -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo

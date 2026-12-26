@@ -1,6 +1,7 @@
 // UI thread only. Restore tickets and event edits never appear as new approvals.
 Panel snapshot(const CuHost* h,int index) {
     Panel v;
+    v.projectService=cuGetProjectApi(h)!=nullptr;
     v.count=journal.count;v.recent=journal.recent;v.lastRequest=journal.lastRequest;
     const auto now=GetTickCount64();
     std::vector<std::pair<uint64_t,const Plan*>> list;

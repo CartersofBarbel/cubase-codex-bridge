@@ -1,10 +1,23 @@
-# Cubase Bridge 2.5.1 · SDK 混音版 · 预览版
+# Cubase Bridge 2.6.0 · Cunductor · 预览版
 
 **简体中文** · [English](README.en.md) · [快速入门](https://github.com/CartersofBarbel/cubase-codex-bridge/blob/main/README.md)
 
-> **2.5.1 新功能**　自动写入会先开启并核对 R，再开 W。20 秒和 30 秒曲线已在同一会话中写入并回放。长曲线仍属实验功能，保存前请核对自动化轨。
+> **2.6.0 预览版**　保留原有 21 个工具和下区画布，新增 11 个工具。未安装 Cunductor 时仍能使用混音和本机 MIDI 功能。
 
-社区独立开发。先检查 `cubase_status`，标准版显示 `adapter=sdk_only`、`native_commands=false` 和 `timeline_supported=false`。21 个 MCP 工具中包含能力查询。编辑仅对指定副本开放。工具列表不会显示不可用的原生时间线操作。如果需要自动走带或直接写事件，请保留 2.2 和配套核心。
+先查 `cubase_status`。SDK 负责混音，可选的 Cunductor 负责时间线。使用工程树前检查 `timeline_supported`。两条路径分别核对权限。
+
+## 使用官方 Cunductor
+
+建议在 Cubase 16.0.10.208 上使用 [Cubays 1.3.0-pre.11](https://github.com/Cubays/cubays/releases/tag/v1.3.0-pre.11) 和 [Cunductor 0.7.0](https://github.com/Cubays/cubays-cunductor/releases/tag/v0.7.0)。两者均为预发布版，请单独安装。把 Cunductor 安装到 Cubays 的 Mods，和 cubays_bridge 并列。桥接会按 SHA-256 核对官方 Windows 助手。只注册一个 `cubays` MCP 即可。另行直连原版助手会绕过桥接的输出过滤。
+
+1. 在副本里打开下区 Codex Bridge 和右区 Cunductor。先查 `cubase_cunductor_status` 和 `cubase_timeline_status`。前者显示共享、走带和授权模式，后者要求核对副本成功。Cunductor 默认只读，和桥接的副本授权分别检查。
+2. 试着说“列出完整工程树，找出钢琴轨上的插件，只给我 MIDI 片段统计”。`cubase_timeline_tracks` 包含隐藏轨和折叠轨，使用 t- 开头的轨道 ID。`cubase_timeline_plugin` 使用 p- 开头的插件 ID。`cubase_timeline_detail` 返回 m- 开头的片段 ID、音符数和自动化通道点数。原混音工具使用另一套 ID。
+3. 试着说“预览第 9 到 13 小节把插入插件参数从 0.4 降到 0.3，结束后回到原值”。`cubase_preview_timeline_automation` 按小节和拍写入，拍从 1 开始，可用小数。插件值为 0 到 1，音频轨音量用 dB，声像用 −100 到 100。原生曲线替换区间内已有点，可开启 R，无需播放或开 W。`after=back` 在区间后回到原值，`stay` 保持终值。写入前先备份。
+4. `cubase_preview_midi_part` 支持移动、复制、分割、静音及取消静音。只处理单个未锁定片段。吉他技法继续使用下方本机 MIDI 工具。`cubase_song_summary` 返回起始速度、拍号和标记数量。
+5. 在 Codex 中确认后，用 `cubase_apply_edit` 提交一次性票据，预览有效 120 秒。若返回 `needs_approval`，在右区点“允许本轮”，再明确告诉 Codex 继续。桥接会重新核对副本，用 `resume_ticket` 续接原任务。超时或切换工程后重新预览。结果不明时用 `cubase_cunductor_task_status` 查询，勿重复写入。`cubase_cunductor_task_stop` 仅停止未完成的部分。请在 Cubase 核对后自行保存。
+6. 需要走带时，先用 `cubase_preview_transport` 预览播放、播放指定小节或停止，再确认提交。确认后 Codex 可以开始和停止，无需录音。下区“停止手势”只控制原有实时手势。Cunductor 的任务与授权显示在右区。
+
+本版真机测试覆盖读取及预览。新增提交和本轮授权流程经过模拟测试，尚未验证真机落盘。桥接只向官方助手请求 MIDI 片段统计，不开放原始音符、音频、任意命令或通用任务转发。
 
 ## 在 Cubase 中查看与确认
 
@@ -28,7 +41,7 @@
 ## 定时手势
 
 1. 用 `cubase_preview_automation` 预览可自动化的连续参数。输入 2 至 32 个归一化控制点，从 0 毫秒开始，间隔至少 40 毫秒，最长 30 秒。时间从手势开始计算，与工程绝对位置无关。
-2. 核对目标、曲线和初始 R/W，取得本次写入授权。另行开始播放并确认已经走带。标准版没有走带接口，不传 `auto_play_write`。关闭录音和穿插录音。
+2. 核对目标、曲线和初始 R/W，取得本次写入授权。使用 Cunductor 单独开始播放并确认正在走带，不传 `auto_play_write`。关闭录音和穿插录音。
 3. 如果预览返回 `auto_write_available=true`，向 `cubase_apply_edit` 提交一次性票据，同时传 `confirm_live_curve=true` 和 `auto_write=true`。桥接仅在需要时开 W。不支持自动开 W 或使用 `cubase_preview_qc_automation` 时，先手动开 W 再预览，提交时省略 `auto_write`。
 4. 轮询 `cubase_automation_status`。自动开 W 时，宿主没有报告写入活动会返回 `write_activity_missing`，写入活动中断会返回 `stopped_write_inactive`。遇到这些状态要停止播放，检查是否只录入了一部分，禁止自动重试。需要取消时调用 `cubase_stop_automation`。结束或取消时，桥接先关自己打开的 W，再尝试恢复 R。原先开启的 W 会保留，手动关闭 W 优先。若 `switches_restored=false`，请手动核对开关。插件实例或参数映射变化后要重新预览。
 5. 另行停止播放。`gesture_completed` 和 `host_write_active_seen` 都不能证明保存成功。请检查自动化轨，或重开已保存的副本，打开 R、关闭 W 再播放核对。`timeline_verified` 仍为 false。
@@ -60,7 +73,7 @@
 - 本机命名管道仅向同一 Windows 登录会话开放。插件和 Python 客户端不设网络监听，不采集音频，不上传 MIDI 文件、音符流和工程内容。获准实时写插件自动化时，Cubase 会通过当前输出设备播放工程。调用 MCP 时，工程目录、轨道名、插件和参数显示值、汇总统计以及输入的指令仍会进入调用方的上下文。不要粘贴原始 MIDI 或截图。
 - 启动目录隔离可以降低无意访问素材的风险，无法限制其他本机程序或另行授权的文件工具。账号的数据使用设置由 OpenAI 管理。使用个人 ChatGPT 账号时，可在设置的数据控制中关闭“为所有人改进模型”。详见 [Codex 数据使用说明](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) 和 [数据控制](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt)。
 - 桥接只按 `%APPDATA%\Cubays\settings\cubays_bridge\write-target.txt` 中的一个绝对 CPR 路径开放写入。文件用 UTF-8 无 BOM，独立保存在本机。缺少此配置时默认只读。配置文件不在安装包内，MCP 不能改目标。
-- Cubays 给出工程目录，不能确认当前打开的精确文件。请保留副本专用目录，根目录仅放这个 CPR。出现额外 CPR、BAK 或 NPR、链接或路径不符时，桥接拒绝写入。不要在这个目录内加载另一工程。停用写入时先结束自动化，再把该配置文件改名，核对 `read_only=true`。若要完全停用桥接，在 Cubays 的 Mods 页面关闭 Cubase Bridge。
+- Cubays 1.3 可核验当前文件和保存版本。核验失败时拒绝写入。旧版仅能确认工程目录。配置授权、本机 MIDI 操作和旧版仍要求独立目录，根目录只保留一个 CPR，避免额外的 CPR、BAK、NPR 和链接文件。
 
 ## 本机安装与恢复
 
@@ -68,7 +81,7 @@
 
 ## 兼容性与源码
 
-默认目标使用 1.2.1 SDK。BRIDGE_CLASSIC 是独立的实验构建，仅面向 16.0.5.174，要求可信的内部服务。标准包不会分发这个 DLL 或实验性事件工厂。
+默认构建使用内置 SDK 和可选的 1.3 工程服务。BRIDGE_CLASSIC 是独立的实验构建，仅面向 16.0.5.174，要求可信的内部服务。标准包不会分发这个 DLL 或实验性事件工厂。
 
 ```text
 cmake -S cubays-timeline -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo

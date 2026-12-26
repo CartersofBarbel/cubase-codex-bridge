@@ -25,7 +25,7 @@ try:
             return json.loads(b.compact(b.rpc(q)))
         assert rpc("initialize",{"protocolVersion":"2025-06-18"})["result"]["protocolVersion"]=="2025-06-18"
         offered=rpc("tools/list",{})["result"]["tools"]
-        assert len(offered)==21 and "cubase_preview_live_midi" not in b.EXPOSED
+        assert len(offered)==21+len(b.cunductor.NAMES)-1 and "cubase_preview_live_midi" not in b.EXPOSED
         assert rpc("tools/call",{"name":"cubase_preview_event","arguments":{}})["error"]["code"]==-32602
         apply_schema=next(t for t in offered if t["name"]=="cubase_apply_edit")["inputSchema"]
         assert apply_schema["properties"]["auto_write"]["type"]=="boolean"

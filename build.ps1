@@ -19,7 +19,7 @@ Invoke-BridgeCommand cmake $configure
 Invoke-BridgeCommand cmake @('--build',$BuildRoot)
 $python=@('-I','-B','-X','utf8')
 Invoke-BridgeCommand python ($python+@("$module\tests\test_pipe.py","$BuildRoot\bridge-test.exe","$dist\$($meta.id)\$($meta.dll)"))
-foreach($file in @('test_events.py','test_timeline.py')){
+foreach($file in @('test_events.py','test_timeline.py','test_cunductor.py')){
     Invoke-BridgeCommand python ($python+@("$module\tests\$file"))
 }
 Invoke-BridgeCommand python ($python+@("$PSScriptRoot\packaging\package.py","$dist\$($meta.id)-$($meta.version).zip",$bundle))

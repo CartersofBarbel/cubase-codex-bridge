@@ -15,7 +15,11 @@ Mapping mapping(const CuHost* h,CuInsert i) {
     if(CU_SVC_HAS_FN(CuPluginsApi,pl,deviceIdOfInsert))m.device=pl->deviceIdOfInsert(i);
     return m;
 }
+bool sameProof(const CuProjectSnapshot& a,const CuProjectSnapshot& b) {
+    return a.activation==b.activation && a.revision==b.revision;
+}
 struct Plan {
+    CuProjectSnapshot file{};
     Mapping identity{};
     Request req{};
     Points pts{};
@@ -36,7 +40,7 @@ fs::path utf8Path(const S& text){
     std::memcpy(data.data(),text.data(),text.size());
     return fs::path(data);
 }
-bool inScope(const CuHost* h,const char* folder,int length) {
+bool inScope(const CuHost* h,const char* folder,int length,CuProjectSnapshot* verified=nullptr) {
     try {
         if(!h->modDir || !*h->modDir || length<=0 || length>=4096 || !*folder) return false;
         auto mod=fs::path(h->modDir);
@@ -61,7 +65,16 @@ bool inScope(const CuHost* h,const char* folder,int length) {
             auto attr=GetFileAttributesW(p.c_str());
             if (attr==INVALID_FILE_ATTRIBUTES || attr&FILE_ATTRIBUTE_REPARSE_POINT)return false;
         }
-        // projectDir is the highest-precision project key the public SDK gives us.
+        // With 1.3, a failed file proof can never fall through to folder permission.
+        if(auto api=cuGetProjectApi(h)) {
+            if(!CU_SVC_HAS_FN(CuProjectApi,api,snapshot) || !CU_SVC_HAS_FN(CuProjectApi,api,matches))return false;
+            CuProjectSnapshot stamp{};stamp.structSize=sizeof stamp;
+            if(api->snapshot(h,&stamp)!=CU_PROJECT_OK || !stamp.activation || !stamp.revision ||
+               api->matches(h,&stamp,line.c_str())!=CU_PROJECT_OK)return false;
+            if(verified)*verified=stamp;
+            return true;
+        }
+        // Legacy SDK: projectDir is the only project key.
         // Reject a folder with more than one loadable project.
         int found=0;
         for(auto& entry:fs::directory_iterator(actual)){
@@ -82,9 +95,9 @@ S issue(Plan p,bool back) {
     char b[25]={}; snprintf(b,sizeof b,"%c%016llx",p.req.op==PlanTimeline?'y':(p.req.op==PlanCurve||p.req.op==PlanQcCurve)?'a':'e',(unsigned long long)id); return b;
 }
 bool normalized(double x) {return std::isfinite(x)&&x>=0&&x<=1;}
-S edit(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& plan,S out) {
+S edit(const CuHost* h,CuTrack t,const Request& r,const std::optional<Plan>& plan,S out,const CuProjectSnapshot& file) {
     const bool quick=r.op==PlanQuick;
-    Plan c; c.req=r;
+    Plan c; c.req=r;c.file=file;
     c.to=plan?plan->to:double(r.limit)/1e9;
     if(!normalized(c.to))return fail("bad_value");
     char tn[1024]={}; h->trackName(t,tn,sizeof tn);tn[sizeof tn-1]=0;c.trackName=tn;
