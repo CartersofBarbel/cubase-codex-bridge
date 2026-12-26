@@ -4,6 +4,8 @@
 
 > **2.6.0 预览版**　保留原有 21 个工具和下区画布，新增 11 个工具。未安装 Cunductor 时仍能使用混音和本机 MIDI 功能。
 
+[下载 Windows x64 完整包](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/download/v2.6.0/Cubase-Bridge-2.6.0-Windows-x64.zip) · [Mod 压缩包、源码及校验值](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.6.0)
+
 这个 Windows 插件通过 Cubays 官方 SDK 把 Codex 接到 Cubase。默认只读，不采集音频，不开启网络监听。由社区独立开发，与 Cubays 和 Steinberg 无隶属关系。
 
 **我应该用哪个版本？**

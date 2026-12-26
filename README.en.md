@@ -4,6 +4,8 @@
 
 > **2.6.0 Preview** · Keep the 21 existing tools and Lower Zone. Add 11 tools for the official local helper. Without Cunductor the mixer and local MIDI tools still work.
 
+[Download Windows x64](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/download/v2.6.0/Cubase-Bridge-2.6.0-Windows-x64.zip) · [Mod ZIP, source and checksums](https://github.com/CartersofBarbel/cubase-codex-bridge/releases/tag/v2.6.0)
+
 This independent Windows mod connects Codex to Cubase through the official Cubays SDK. It starts read-only. It has no audio input and no network listener. It is a community project with no endorsement from Cubays or Steinberg.
 
 **Which version should I use?**
